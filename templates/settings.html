@@ -1,0 +1,457 @@
+{% extends "base.html" %}
+{% block body %}
+<style>
+.nav-tabs{border:0;gap:6px;}
+.nav-tabs .nav-link{background:linear-gradient(135deg,rgba(255,255,255,.85),rgba(226,236,249,.6));
+ border:1px solid rgba(18,50,92,.18)!important;border-bottom:3px solid rgba(18,50,92,.18)!important;
+ border-radius:12px!important;color:#12325c;font-weight:700;backdrop-filter:blur(8px);
+ box-shadow:0 4px 12px rgba(4,16,31,.08);}
+.nav-tabs .nav-link:hover{border-bottom:3px solid var(--nx-accent2)!important;transform:translateY(-1px);}
+.nav-tabs .nav-link.active{background:linear-gradient(135deg,var(--nx-btn1),var(--nx-btn2))!important;
+ color:var(--nx-accent)!important;border-bottom:3px solid var(--nx-accent)!important;
+ box-shadow:0 6px 16px rgba(13,34,68,.35);}
+#tbrand input[type=radio]{accent-color:var(--nx-hover2);}
+</style>
+<div class="topbar"><h4 class="m-0"><i class="bi bi-gear me-2 text-primary"></i> Manage Settings <small class="text-secondary">(admin only)</small></h4></div>
+
+<ul class="nav nav-tabs mb-0" role="tablist">
+  <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#tmenu"><i class="bi bi-plus-square me-1"></i> Menu Add</a></li>
+  <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#ttax"><i class="bi bi-percent me-1"></i> Tax &amp; Discount</a></li>
+  <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tdeals"><i class="bi bi-boxes me-1"></i> Deals</a></li>
+  <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#ttables"><i class="bi bi-grid-3x3 me-1"></i> Tables</a></li>
+  <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#twaiters"><i class="bi bi-person-walking me-1"></i> Waiters</a></li>
+  <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tgeneral"><i class="bi bi-sliders me-1"></i> General</a></li>
+<li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tbrand"><i class="bi bi-palette me-1"></i> Brand, Theme &amp; Counters</a></li>
+<li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tprint"><i class="bi bi-printer me-1"></i> Thermal Printing</a></li>
+</ul>
+<div class="tab-content bg-white border border-top-0 rounded-bottom p-3 shadow-sm">
+
+  <!-- MENU ADD -->
+  <div class="tab-pane fade show active" id="tmenu">
+    <div class="row g-3">
+      <div class="col-lg-5"><div class="card p-3">
+        <h6><i class="bi bi-cloud-arrow-up me-2 text-primary"></i> New Item + Picture</h6>
+        <form method="post" action="{{ url_for('menu_add') }}" enctype="multipart/form-data">
+          <label class="form-label small">Item name *</label>
+          <input class="form-control mb-2" name="name" placeholder="Maslan: Beef Haleem" required>
+          <div class="row">
+            <div class="col-6"><label class="form-label small">Bar Code (blank = auto)</label>
+              <input class="form-control mb-2" name="barcode" placeholder="KH020"></div>
+            <div class="col-6"><label class="form-label small">Category</label>
+              <input class="form-control mb-2" name="category" placeholder="Tin Pack L (850gm)"></div>
+          </div>
+          <div class="row">
+            <div class="col-4"><label class="form-label small">Kharid</label>
+              <input class="form-control mb-2" name="buy_price" type="number" value="0"></div>
+            <div class="col-4"><label class="form-label small">Faroqht *</label>
+              <input class="form-control mb-2" name="sell_price" type="number" required></div>
+            <div class="col-4"><label class="form-label small">Stock</label>
+              <input class="form-control mb-2" name="stock" type="number" value="999"></div>
+          </div>
+          <label class="form-label small">Item picture (png/jpg)</label>
+          <input class="form-control mb-3" type="file" name="picture" accept="image/*">
+          <button class="btn btn-main"><i class="bi bi-plus-circle me-1"></i> Add Item</button>
+        </form>
+      </div></div>
+      <div class="col-lg-7"><div class="card p-3">
+        <h6><i class="bi bi-list-ul me-2 text-danger"></i> Menu Items ({% if menu|length > 8 %}{{ menu|length }}{% else %}{{ menu|length }}{% endif %})</h6>
+        <div style="max-height:420px;overflow-y:auto">
+        <table class="table table-sm table-hover align-middle mb-0">
+          <thead><tr><th>Picture</th><th>Item</th><th>Bar</th><th>Price</th><th>Stock</th><th></th></tr></thead>
+          <tbody>{% for p in menu %}
+            <tr>
+              <td><img src="/dish/{{ p.barcode }}.png" onerror="this.src='/static/dish/KH001.png';this.onerror=null" style="width:40px;height:40px;object-fit:cover;border-radius:8px" alt=""></td>
+              <td class="fw-bold">{{ p.name }}<br><small class="text-secondary">{{ p.category }}</small></td>
+              <td class="small">{{ p.barcode }}</td>
+              <td>Rs {{ '%.0f'|format(p.sell_price) }}</td>
+              <td>{{ p.stock }} {{ p.unit }}</td>
+              <td class="text-end">
+                <details class="d-inline">
+                  <summary class="btn btn-outline-primary btn-sm py-0 px-2" style="font-size:.7rem">Edit</summary>
+                  <form method="post" action="{{ url_for('menu_edit', pid=p.id) }}" enctype="multipart/form-data" class="d-inline-flex gap-1 mt-1">
+                    <input class="form-control form-control-sm" name="name" value="{{ p.name }}" style="width:120px">
+                    <input class="form-control form-control-sm" name="sell_price" value="{{ '%g'|format(p.sell_price) }}" style="width:60px">
+                    <input type="file" name="picture" class="form-control form-control-sm" style="width:130px" accept="image/*">
+                    <button class="btn btn-main btn-sm py-0"><i class="bi bi-save"></i></button>
+                  </form>
+                </details>
+                <a class="btn btn-outline-danger btn-sm py-0 px-2" style="font-size:.7rem"
+                   href="{{ url_for('menu_del', pid=p.id) }}"
+                   onclick="return confirm('Item hataon?')"><i class="bi bi-trash"></i></a>
+              </td>
+            </tr>
+          {% else %}<tr><td colspan="6" class="text-secondary">Menu khaali.</td></tr>{% endfor %}</tbody>
+        </table>
+        </div>
+      </div></div>
+    </div>
+  </div>
+
+  <!-- TAX & DISCOUNT -->
+  <div class="tab-pane fade" id="ttax">
+    <div class="row g-3">
+      <div class="col-lg-6"><div class="card p-3">
+        <h6><i class="bi bi-percent me-2 text-primary"></i> Tax Settings (% hisaab method ke sath)</h6>
+        <form method="post" action="{{ url_for('tax_save') }}">
+          <label class="form-label small">CASH payment par tax (%):</label>
+          <input class="form-control mb-2" name="tax_cash" type="number" step="0.1" value="{{ pr.get('tax_cash','15') }}">
+          <div class="form-text mb-2">Cash bill par yeh tax lage ga (default 15%).</div>
+          <label class="form-label small">CARD payment par tax (%):</label>
+          <input class="form-control mb-2" name="tax_card" type="number" step="0.1" value="{{ pr.get('tax_card','8') }}">
+          <div class="form-text mb-2">This tax applies to Card and Online payments (default 8%). No tax on FOC.</div>
+          <label class="form-label small">Default round discount (POS khulne par):</label>
+          <input class="form-control mb-2" name="disc_default" type="number" step="1" value="{{ pr.get('disc_default','0') }}">
+          <label class="form-label small">Open discount type:</label>
+          <select class="form-select mb-2" name="disc_open_type">
+            <option value="amount" {% if pr.get('disc_open_type','amount')=='amount' %}selected{% endif %}>Rs amount me</option>
+            <option value="percent" {% if pr.get('disc_open_type','amount')=='percent' %}selected{% endif %}>Percent (%) me</option>
+          </select>
+          <label class="form-label small">Discount CAP - max % (0/blank = no limit):</label>
+          <input class="form-control mb-2" name="disc_open_cap" type="number" step="1" value="{{ pr.get('disc_open_cap','0') }}">
+          <hr>
+          <label class="form-label small"><i class="bi bi-star-fill text-warning"></i> Loyalty: points earned per Rs 100:</label>
+          <input class="form-control mb-2" name="loyalty_rate" type="number" step="0.1" value="{{ pr.get('loyalty_rate','2') }}">
+          <div class="form-text mb-2">Paid orders (cash / card / online) earn points for the customer with mobile. Default 2 pts per Rs 100.</div>
+          <label class="form-label small">Loyalty: Rs value of 1 point (redeem):</label>
+          <input class="form-control mb-2" name="loyalty_value" type="number" step="0.1" value="{{ pr.get('loyalty_value','1') }}">
+          <label class="form-label small">Max redeem - % of bill payable:</label>
+          <input class="form-control mb-3" name="loyalty_redeem_cap" type="number" step="1" value="{{ pr.get('loyalty_redeem_cap','50') }}">
+          <div class="form-text mb-3">POS par "Use Points" se customer points kaat kar bill par utar sakta hai (cap % se zyada nahi).</div>
+          <button class="btn btn-main"><i class="bi bi-save me-1"></i> Save</button>
+        </form>
+        <hr>
+        <h6><i class="bi bi-tag me-2 text-danger"></i> Discount Rules (POS me chips ban kar aayenge)</h6>
+        <form method="post" action="{{ url_for('drule_add') }}" class="row g-2 align-items-end">
+          <div class="col-5"><label class="form-label small">Name</label>
+            <input class="form-control" name="name" placeholder="Bank Discount / Haleem 10%" required></div>
+          <div class="col-3"><label class="form-label small">%</label>
+            <input class="form-control" name="pct" type="number" step="0.5" required></div>
+          <div class="col-2"><label class="form-label small">Type</label>
+            <select class="form-select" name="kind"><option value="bank">Bank puray bill</option>
+              <option value="category">Category items</option></select></div>
+          <div class="col-2 d-flex"><button class="btn btn-main w-100">Add</button></div>
+        </form>
+        <div class="mt-2" style="max-height:170px;overflow:auto">
+        <table class="table table-sm mb-0"><tbody>
+        {% for r in drules %}
+        <tr><td><span class="badge bg-secondary">{{ r.kind }}</span> {{ r.name }} — <b>{{ r.pct }}%</b>
+          <span class="text-secondary small">{{ 'whole bill' if r.kind=='bank' else ('cat: ' + r.target if r.target else 'select category') }}</span></td>
+          <td class="text-end"><a class="btn btn-outline-danger btn-sm py-0 px-2" href="{{ url_for('drule_del', did=r.id) }}"><i class="bi bi-x"></i></a></td></tr>
+        {% else %}<tr><td class="text-secondary small">No rules.</td></tr>{% endfor %}
+        </tbody></table>
+        </div>
+      </div></div>
+      <div class="col-lg-6"><div class="card p-3">
+        <h6><i class="bi bi-receipt me-2 text-primary"></i> What prints on the bill</h6>
+        <ul class="mb-0 small">
+          <li>Cash bill: bada <span class="badge bg-success">CASH</span> lebel + tax {{ pr.get('tax_cash','15') }}%</li>
+          <li>Card bill: <span class="badge bg-info">CARD</span> + tax {{ pr.get('tax_card','8') }}%</li>
+          <li>Online: <span class="badge bg-warning text-dark">ONLINE</span> + tax {{ pr.get('tax_card','8') }}%</li>
+          <li>FOC (free of cost): <span class="badge bg-danger">FOC</span> - no tax</li>
+        </ul>
+        <div class="alert alert-light border mt-3 small mb-0">
+          Yeh setting checkout + Recall settle + duplicate bill - teeno jagah lagti hai.
+        </div>
+      </div></div>
+    </div>
+  </div>
+
+  <!-- DEALS -->
+  <div class="tab-pane fade" id="tdeals">
+    <div class="row g-3">
+      <div class="col-lg-5"><div class="card p-3">
+        <h6><i class="bi bi-stars me-2 text-warning"></i> New Deal (combo)</h6>
+        <form method="post" action="{{ url_for('deal_add') }}">
+          <label class="form-label small">Deal name *</label>
+          <input class="form-control mb-2" name="name" placeholder="Family Deal - 4 Pack" required>
+          <label class="form-label small">Deal price (Rs) *</label>
+          <input class="form-control mb-3" name="price" type="number" required>
+          <button class="btn btn-main"><i class="bi bi-plus me-1"></i> Deal Add</button>
+        </form>
+        <div class="form-text mt-2">The deal appears instantly in the POS grid as 'DEAL:'.</div>
+      </div></div>
+      <div class="col-lg-7"><div class="card p-3">
+        <h6><i class="bi bi-boxes me-2 text-primary"></i> Mojooda Deals</h6>
+        <table class="table table-sm mb-0"><thead><tr><th>Deal</th><th>Price</th><th></th></tr></thead>
+        <tbody>{% for d in deals %}
+          <tr><td class="fw-bold">DEAL: {{ d.name }}</td><td>Rs {{ '%.0f'|format(d.price) }}</td>
+          <td class="text-end"><a class="btn btn-outline-danger btn-sm py-0 px-2" href="{{ url_for('deal_del', did=d.id) }}"
+            onclick="return confirm('Deal hataon?')"><i class="bi bi-trash"></i></a></td></tr>
+        {% else %}<tr><td colspan="3" class="text-secondary">No deals.</td></tr>{% endfor %}</tbody></table>
+      </div></div>
+    </div>
+  </div>
+
+  <!-- TABLES -->
+  <div class="tab-pane fade" id="ttables">
+    <div class="row g-3">
+      <div class="col-lg-5"><div class="card p-3">
+        <h6><i class="bi bi-grid-3x3 me-2 text-primary"></i> Naye Tables</h6>
+        <form method="post" action="{{ url_for('table_add') }}">
+          <label class="form-label small">Zone name</label>
+          <input class="form-control mb-2" name="zone" placeholder="Front / Roof Top / Deep Sea">
+          <label class="form-label small">Kitne table?</label>
+          <input class="form-control mb-3" name="qty" type="number" min="1" max="50" value="1">
+          <button class="btn btn-main"><i class="bi bi-plus me-1"></i> Table Add</button>
+        </form>
+        <div class="form-text mt-2">Table number takes the next number automatically.</div>
+      </div></div>
+      <div class="col-lg-7"><div class="card p-3">
+        <h6><i class="bi bi-list-ol me-2 text-danger"></i> Saare Tables ({{ tables|length }})</h6>
+        <div style="max-height:380px;overflow-y:auto">
+        <table class="table table-sm mb-0"><thead><tr><th>Table #</th><th>Zone</th><th class="text-end"></th></tr></thead>
+        <tbody>{% for t in tables %}
+          <tr><td class="fw-bold">#{{ t.tno }}</td><td><span class="badge bg-secondary">{{ t.zone }}</span></td>
+          <td class="text-end"><a class="btn btn-outline-danger btn-sm py-0 px-2" href="{{ url_for('table_del', tno=t.tno) }}"
+            onclick="return confirm('Table #{{ t.tno }} hataon?')"><i class="bi bi-trash"></i></a></td></tr>
+        {% endfor %}</tbody></table>
+        </div>
+      </div></div>
+    </div>
+  </div>
+
+  <!-- WAITERS -->
+  <div class="tab-pane fade" id="twaiters">
+    <div class="row g-3">
+      <div class="col-lg-5"><div class="card p-3">
+        <h6><i class="bi bi-person-plus me-2 text-primary"></i> New Waiter</h6>
+        <form method="post" action="{{ url_for('waiter_add') }}">
+          <label class="form-label small">Waiter name *</label>
+          <input class="form-control mb-3" name="name" placeholder="Maslan: Kamran OT" required>
+          <button class="btn btn-main"><i class="bi bi-plus me-1"></i> Waiter Add</button>
+        </form>
+      </div></div>
+      <div class="col-lg-7"><div class="card p-3">
+        <h6><i class="bi bi-people me-2 text-danger"></i> Waiter List</h6>
+        <table class="table table-sm mb-0"><thead><tr><th>Name</th><th>Status</th><th></th></tr></thead>
+        <tbody>{% for w in waiters %}
+          <tr>
+            <td class="font-bold">{{ w.name }}</td>
+            <td>{{ '<span class="badge bg-success">Active</span>'|safe if w.active else '<span class="badge bg-secondary">Off</span>'|safe }}</td>
+            <td class="text-end">
+              <a class="btn btn-outline-danger btn-sm py-0 px-2" href="{{ url_for('waiter_del', wid=w.id) }}"
+                 onclick="return confirm('Waiter hataon?')"><i class="bi bi-trash"></i></a>
+            </td>
+          </tr>
+        {% else %}<tr><td colspan="3" class="text-secondary">No waiters.</td></tr>{% endfor %}</tbody></table>
+        <hr>
+        <h6><i class="bi bi-bicycle me-2 text-primary"></i> Riders (Delivery)</h6>
+        <form method="post" action="{{ url_for('rider_add') }}" class="d-flex gap-2 mb-2">
+          <input class="form-control" name="name" placeholder="Rider name *" required>
+          <button class="btn btn-main">Rider Add</button>
+        </form>
+        {% for r in riders %}
+        <span class="badge bg-primary mb-1">{{ r.name }}
+          <a href="{{ url_for('rider_del', rid=r.id) }}" class="text-white" onclick="return confirm('Rider hataon?')">&times;</a></span>
+        {% else %}<span class="text-secondary small">No riders.</span>{% endfor %}
+      </div></div>
+    </div>
+  </div>
+
+  <!-- GENERAL -->
+  <div class="tab-pane fade" id="tgeneral">
+    <div class="row g-3">
+      <div class="col-lg-6"><div class="card p-3">
+        <h6><i class="bi bi-shop me-2 text-danger"></i> Restaurant Info</h6>
+        <form method="post" action="{{ url_for('settings_page') }}">
+          <label class="form-label small">Shop name</label>
+          <input class="form-control mb-3" name="shop_name" value="{{ pr.get('shop_name','') }}">
+          <button class="btn btn-main btn-sm"><i class="bi bi-save me-1"></i> Save</button>
+        </form>
+      </div></div>
+      <div class="col-lg-6"><div class="card p-3">
+        <h6><i class="bi bi-printer me-2 text-primary"></i> Printer Setting</h6>
+        <form method="post" action="{{ url_for('settings_page') }}">
+          <label class="form-label small">Select printer:</label>
+          <select class="form-select mb-2" name="printer">
+            <option value="">- Default Windows printer -</option>
+            {% for p in printers %}<option {{ 'selected' if p==pr.get('printer') }}>{{ p }}</option>{% endfor %}
+          </select>
+          <label class="form-label small">Receipt copies</label>
+          <input class="form-control mb-2" name="receipt_copy" type="number" min="1" max="5" value="{{ pr.get('receipt_copy','1') }}">
+          <button class="btn btn-main btn-sm mb-2"><i class="bi bi-save me-1"></i> Save</button>
+        </form>
+        <form method="post" action="{{ url_for('print_test') }}">
+          <input type="hidden" name="name" value="{{ pr.get('printer','') }}">
+          <button class="btn btn-outline-success btn-sm"><i class="bi bi-printer-fill me-1"></i> Test Print</button>
+        </form>
+      </div></div>
+    </div>
+    <div class="row g-3 mt-1">
+      <div class="col-lg-6"><div class="card p-3">
+        <h6><i class="bi bi-speedometer me-2 text-primary"></i> Dashboard KPI Tiles</h6>
+        <p class="small text-secondary mb-2">Choose which tiles show on the Dashboard.</p>
+        <form method="post" action="{{ url_for('settings_page') }}">
+          {% set kl = [('k1','Total Orders'),('k2','Gross Sales'),('k3','Total Tax (est.)'),('k4','Discounts'),('k5','FOC Amount'),('k6','Returns'),('k7','Delivery Orders'),('k8','Net Sales')] %}
+          <div class="row">
+            {% for k, lab in kl %}
+            <div class="col-6 form-check ms-2 mb-1">
+              <input class="form-check-input" type="checkbox" name="dashk" value="{{ k }}" id="dk{{ k }}" {{ 'checked' if k in kpis }}>
+              <label class="form-check-label small" for="dk{{ k }}">{{ lab }}</label>
+            </div>
+            {% endfor %}
+          </div>
+          <button class="btn btn-main btn-sm mt-1"><i class="bi bi-save me-1"></i> Save Tiles</button>
+        </form>
+      </div></div>
+      <div class="col-lg-6"><div class="card p-3">
+        <h6><i class="bi bi-shield-check me-2 text-success"></i> Backup</h6>
+        <p class="small text-secondary mb-2">Database copy is saved in the <b>backups</b> folder next to the app. An automatic daily backup also runs in the background.</p>
+        <form method="post" action="{{ url_for('settings_backup') }}">
+          <button class="btn btn-outline-success btn-sm"><i class="bi bi-download me-1"></i> Backup Now</button>
+        </form>
+      </div></div>
+    </div>
+  </div>
+
+  <div class="tab-pane fade" id="tbrand">
+    <div class="row g-3">
+      <div class="col-lg-4"><div class="card p-3 h-100">
+        <h6><i class="bi bi-building me-2 text-primary"></i> Company Info</h6>
+        <form method="post" action="{{ url_for('settings_page') }}">
+          <label class="form-label small">Company name (shows in sidebar)</label>
+          <input class="form-control mb-2" name="company_name" value="{{ pr.get('company_name','') }}" placeholder="{{ shop }}">
+          <label class="form-label small">Address</label>
+          <input class="form-control mb-2" name="company_address" value="{{ pr.get('company_address','') }}">
+          <label class="form-label small">Phone</label>
+          <input class="form-control mb-3" name="company_phone" value="{{ pr.get('company_phone','') }}">
+          <button class="btn btn-main btn-sm"><i class="bi bi-save me-1"></i> Save</button>
+        </form>
+      </div></div>
+      <div class="col-lg-4"><div class="card p-3 h-100">
+        <h6><i class="bi bi-image me-2 text-primary"></i> Company Logo</h6>
+        {% if has_logo %}<img src="{{ url_for('company_logo_file') }}" style="width:84px;height:84px;object-fit:contain;border-radius:14px;border:2px solid #dfe6f0;background:#fff;margin-bottom:8px">{% endif %}
+        <form method="post" action="{{ url_for('company_logo_file') }}" enctype="multipart/form-data">
+          <label class="form-label small">Logo picture (png/jpg)</label>
+          <input class="form-control mb-2" type="file" name="logo" accept=".png,.jpg,.jpeg">
+          <button class="btn btn-main btn-sm mb-2"><i class="bi bi-upload me-1"></i> Upload Logo</button>
+        </form>
+        <form method="post" action="{{ url_for('company_logo_file') }}">
+          <input type="hidden" name="act" value="remove">
+          <button class="btn btn-outline-danger btn-sm"><i class="bi bi-trash me-1"></i> Remove Logo</button>
+        </form>
+      </div></div>
+      <div class="col-lg-4"><div class="card p-3 h-100">
+        <h6><i class="bi bi-palette me-2 text-primary"></i> Software Theme</h6>
+        <form method="post" action="{{ url_for('settings_page') }}">
+          <div class="d-flex flex-column gap-2">
+          {% set themes = [('navy','Navy Glass','#0d2244','#f5e642'),('royal','Royal Blue','#0a2461','#4f9dff'),('emerald','Emerald','#0d5c34','#26c281'),('wine','Royal Wine','#5c1024','#ff8fa3'),('sunset','Amber Sunset','#7a4a0d','#f59e0b'),('graphite','Graphite','#232a34','#9fb3cc')] %}
+          {% for tk, tn, c1, c2 in themes %}
+          <label class="d-flex align-items-center gap-2 p-2" style="border:2px solid #dfe6f0;border-radius:12px;cursor:pointer">
+            <input type="radio" name="ui_theme" value="{{ tk }}" {{ 'checked' if pr.get('ui_theme','navy')==tk }}>
+            <span style="display:inline-flex;gap:3px"><i style="width:16px;height:16px;border-radius:5px;background:{{ c1 }};display:inline-block"></i><i style="width:16px;height:16px;border-radius:5px;background:{{ c2 }};display:inline-block"></i></span>
+            <b>{{ tn }}</b>
+          </label>
+          {% endfor %}
+          </div>
+          <button class="btn btn-main btn-sm mt-3"><i class="bi bi-check2 me-1"></i> Apply Theme</button>
+        </form>
+      </div></div>
+      <div class="col-lg-6"><div class="card p-3 h-100">
+        <h6><i class="bi bi-shop-window me-2 text-primary"></i> POS Counters</h6>
+        <table class="table table-sm table-hover mb-2">
+          <tbody>
+          {% for ct in counters %}
+          <tr><td>
+            <form method="post" action="{{ url_for('counter_edit', cid=ct.id) }}" class="d-flex gap-2">
+              <input class="form-control form-control-sm" name="name" value="{{ ct.name }}">
+              <button class="btn btn-outline-primary btn-sm"><i class="bi bi-save"></i></button>
+            </form></td>
+            <td class="text-end"><a class="btn btn-sm btn-outline-danger" href="{{ url_for('counter_del', cid=ct.id) }}" onclick="return confirm('Remove this counter?')"><i class="bi bi-trash"></i></a></td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        <form method="post" action="{{ url_for('counter_add') }}" class="d-flex gap-2">
+          <input class="form-control form-control-sm" name="name" placeholder="New counter name (e.g. Counter 4)" required>
+          <button class="btn btn-main btn-sm"><i class="bi bi-plus-lg me-1"></i> Add</button>
+        </form>
+      </div></div>
+      <div class="col-lg-6"><div class="card p-3 h-100">
+        <h6><i class="bi bi-diagram-3 me-2 text-primary"></i> Branches</h6>
+        <table class="table table-sm table-hover mb-2">
+          <tbody>
+          {% for b in branches %}
+          <tr><td>
+            <form method="post" action="{{ url_for('settings_branch') }}" class="d-flex gap-2">
+              <input type="hidden" name="bid" value="{{ b.id }}">
+              <input class="form-control form-control-sm" name="name" value="{{ b.name }}">
+              <button class="btn btn-outline-primary btn-sm"><i class="bi bi-save"></i></button>
+            </form></td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        <form method="post" action="{{ url_for('settings_branch') }}" class="d-flex gap-2">
+          <input class="form-control form-control-sm" name="name" placeholder="New branch name" required>
+          <button class="btn btn-main btn-sm"><i class="bi bi-plus-lg me-1"></i> Add</button>
+        </form>
+        <p class="text-secondary small mt-2 mb-0">Branches are used in Inventory (GRN, issue, items) &mdash; multi-branch POS comes next.</p>
+      </div></div>
+    </div>
+  </div>
+
+  <!-- THERMAL PRINTING -->
+  <div class="tab-pane fade" id="tprint">
+    <div class="row g-3">
+      <div class="col-lg-6"><div class="card p-3 h-100">
+        <h6><i class="bi bi-printer-fill me-2 text-primary"></i> Thermal Printers (KOT / Bill)</h6>
+        <datalist id="wprn">{% for w in winprinters %}<option value="{{ w }}">{% endfor %}</datalist>
+        <form method="post" action="{{ url_for('printer_add') }}" class="row g-2 mb-2 align-items-end">
+          <div class="col-md-4"><label class="form-label small mb-0">Printer name (or pick driver)</label>
+            <input class="form-control form-control-sm" name="name" list="wprn" placeholder="Windows driver ya naam" required></div>
+          <div class="col-md-3"><label class="form-label small mb-0">IP (network printer)</label>
+            <input class="form-control form-control-sm" name="ip" placeholder="192.168.1.50"></div>
+          <div class="col-md-2"><label class="form-label small mb-0">Port</label>
+            <input class="form-control form-control-sm" name="port" type="number" value="9100"></div>
+          <div class="col-md-3"><label class="form-label small mb-0">Department</label>
+            <select class="form-select form-select-sm" name="dept_id"><option value="0">Default (no dept)</option>
+              {% for dp in pdepts %}<option value="{{ dp.id }}">{{ dp.name }}</option>{% endfor %}</select></div>
+          <div class="col-md-4 form-check ms-1">
+            <input class="form-check-input" type="checkbox" name="make_default" id="mkdflt" value="1">
+            <label class="form-check-label small" for="mkdflt">Default printer (bills)</label></div>
+          <div class="col-md-3"><button class="btn btn-main btn-sm w-100"><i class="bi bi-plus-lg me-1"></i> Add Printer</button></div>
+        </form>
+        <table class="table table-sm table-hover mb-2">
+          <thead><tr><th>Printer</th><th>IP:Port</th><th>Department</th><th></th></tr></thead>
+          <tbody>
+          {% for p in tprinters %}
+            <tr>
+              <td><b>{{ p.name or '-' }}</b>{% if p.is_default %} <span class="badge bg-success">BILL DEFAULT</span>{% endif %}</td>
+              <td>{{ p.ip or '-' }}{% if p.ip %}:{{ p.port }}{% endif %}</td>
+              <td>{% for dp in pdepts %}{% if dp.id == p.dept_id %}{{ dp.name }}{% endif %}{% endfor %}{% if not p.dept_id %}-{% endif %}</td>
+              <td class="text-end">
+                <a class="btn btn-sm btn-outline-primary" href="{{ url_for('printer_test', prid=p.id) }}" title="Test print"><i class="bi bi-send"></i></a>
+                <a class="btn btn-sm btn-outline-danger" href="{{ url_for('printer_del', prid=p.id) }}" onclick="return confirm('Remove this printer?')"><i class="bi bi-x-lg"></i></a></td>
+            </tr>
+          {% else %}<tr><td colspan="4" class="text-secondary">No printers yet &mdash; add one above (driver name ya IP).</td></tr>{% endfor %}
+          </tbody>
+        </table>
+        <p class="text-secondary small mb-0">IP:port = direct network/thermal print (port 9100). Driver name = Windows installed printer (RAW print). Test button se check karo.</p>
+      </div></div>
+      <div class="col-lg-6"><div class="card p-3 h-100">
+        <h6><i class="bi bi-diagram-2 me-2 text-primary"></i> Category &rarr; Department mapping (KOT routing)</h6>
+        <p class="small text-secondary">Item ki category kis department (kitchen section) me print hogi. Department ka apna printer upar set karo.</p>
+        <form method="post" action="{{ url_for('catmap_save') }}">
+          <table class="table table-sm table-hover mb-2">
+            <thead><tr><th>Item Category</th><th>Department</th></tr></thead>
+            <tbody>
+            {% for c in prodcats %}
+              <tr><td><b>{{ c }}</b></td>
+              <td><select class="form-select form-select-sm" name="cd_{{ c }}">
+                <option value="0">- (default printer)</option>
+                {% for dp in pdepts %}<option value="{{ dp.id }}" {% if catmap.get(c, 0) == dp.id %}selected{% endif %}>{{ dp.name }}</option>{% endfor %}
+              </select></td></tr>
+            {% else %}<tr><td colspan="2" class="text-secondary">No categories.</td></tr>{% endfor %}
+            </tbody>
+          </table>
+          <button class="btn btn-main"><i class="bi bi-save me-1"></i> Save Mapping</button>
+        </form>
+      </div></div>
+    </div>
+  </div>
+</div>
+
+{% with msgs = get_flashed_messages(with_categories=true) %}
+  {% for m in msgs %}<div class="alert alert-info mt-2">{{ m }}</div>{% endfor %}
+{% endwith %}
+{% endblock %}

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CDS — Customer Display</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,sans-serif;color:#eaf3ff;min-height:100vh;
+  background:linear-gradient(160deg,#071528,#0d2b52);display:flex;flex-direction:column;
+  padding:26px}
+.hd{display:flex;align-items:center;gap:14px;border-bottom:2px solid rgba(255,255,255,.15);
+  padding-bottom:16px}
+.hd img{border-radius:12px}
+.hd h1{font-size:2rem;font-weight:900}
+.hd .by{font-size:.75rem;color:#66e0ff;font-weight:800;letter-spacing:1px}
+.main{flex:1;display:flex;flex-direction:column;justify-content:center}
+table{width:100%;border-collapse:collapse;font-size:1.15rem}
+th{color:#9db8d9;font-size:.8rem;text-align:left;padding:6px 10px;letter-spacing:1px}
+td{padding:9px 10px;border-bottom:1px solid rgba(255,255,255,.09);font-weight:700}
+td.q{color:#ffd66b;font-weight:900;width:60px;font-size:1.25rem}
+td.p{text-align:right;color:#66e0ff}
+.tot{display:flex;justify-content:space-between;align-items:center;margin-top:14px;
+  padding:16px 18px;border-radius:16px;background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.16)}
+.tot .lab{font-size:1rem;color:#9db8d9;font-weight:800;letter-spacing:1px}
+.tot .val{font-size:2.6rem;font-weight:900;color:#34d399}
+.wel{text-align:center}
+.wel .big{font-size:2.6rem;font-weight:900}
+.wel .sub{color:#9db8d9;font-size:1.1rem;margin-top:10px}
+.thanks{font-size:1.6rem;font-weight:900;color:#ffd66b;text-align:center;padding:10px 0}
+.ft{text-align:center;color:#5f7794;font-size:.7rem;margin-top:14px}
+</style>
+</head>
+<body>
+<div class="hd">
+  <img src="/static/logo_small.png" style="height:52px" alt="">
+  <div>
+    <h1 id="shop">{{ shop }}</h1>
+    <div class="by">NEXORA TECHNOLOGIES</div>
+  </div>
+</div>
+
+<div class="main" id="main">
+  <div class="wel">
+    <div class="big">&#128075; Welcome</div>
+    <div class="sub">Aapka order screen par live nazar aayega</div>
+  </div>
+</div>
+
+<div class="ft"><span id="dot" style="color:#5f7794">&#9679;</span> <span id="stat">connecting&hellip;</span> &middot; NEXORA TECHNOLOGIES</div>
+
+<script>
+const R = n => 'Rs ' + (Math.round(n * 100) / 100).toLocaleString('en');
+function esc(s) { return String(s).replace(/</g, '&lt;'); }
+function status(ok, txt) {
+  document.getElementById('dot').style.color = ok ? '#34d399' : '#e05555';
+  document.getElementById('stat').textContent = txt;
+}
+function showLogin() {
+  status(false, 'login nahi hui — is screen par login karen');
+  document.getElementById('main').innerHTML =
+    `<div class="wel"><div class="big">&#128274; Login chahiye</div>
+     <div class="sub">Is screen ka apna login nahi hua. Address bar me /login khol kar PIN lagayen<br>
+     (ya yahan <a href="/login" style="color:#66e0ff">login page</a> kholein)</div></div>`;
+}
+
+async function load() {
+  try {
+    const r = await fetch('/api/cds/get');
+    const txt = await r.text();
+    let d;
+    try { d = JSON.parse(txt); } catch (e) { showLogin(); return; }
+    const st = d.st || {};
+    const main = document.getElementById('main');
+    const items = st.items || [];
+    const ts = st.ts ? new Date(st.ts.replace(' ', 'T')).getTime() : 0;
+    const stale = !ts || (Date.now() - ts > 10 * 60 * 1000);
+    status(true, 'live &middot; last update ' + new Date().toLocaleTimeString('en-GB'));
+    if (!items.length || stale) {
+      main.innerHTML = `<div class="wel"><div class="big">&#128075; Welcome</div>
+        <div class="sub">Aapka order yahan live nazar aayega</div></div>`;
+      return;
+    }
+    let rows = '';
+    for (const it of items)
+      rows += `<tr><td class="q">${it.qty}</td><td>${esc(it.name)}</td>
+               <td class="p">${R(it.price * it.qty)}</td></tr>`;
+    main.innerHTML = `<div class="thanks">Aapka order ban raha hai &#127860;</div>
+      <table><thead><tr><th>Qty</th><th>Item</th><th style="text-align:right">Price</th></tr></thead>
+      <tbody>${rows}</tbody></table>
+      <div class="tot"><span class="lab">TOTAL PAYABLE</span>
+      <span class="val">${R(st.total)}</span></div>`;
+  } catch (e) { status(false, 'connection nahi — POS software chal raha hai?'); }
+}
+setInterval(load, 2000);
+load();
+</script>
+</body>
+</html>

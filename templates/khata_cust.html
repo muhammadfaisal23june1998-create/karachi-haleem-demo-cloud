@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="topbar">
+  <h4 class="m-0"><i class="bi bi-person-lines-fill me-2 text-danger"></i> {{ c.name }} — Khata</h4>
+  <span class="badge {{ 'bg-danger' if due > 0 else 'bg-success' }} fs-6">Balance: Rs {{ '%.2f'|format(due) }}</span>
+</div>
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card p-3 mb-3">
+      <h6><i class="bi bi-cash-coin me-2 text-success"></i>Receive Payment</h6>
+      <form method="post" action="{{ url_for('khata_pay') }}">
+        <input type="hidden" name="customer_id" value="{{ c.id }}">
+        <input type="hidden" name="back" value="{{ url_for('khata_cust', cid=c.id) }}">
+        <input class="form-control mb-2" name="amount" type="number" step="0.01" min="0.01" placeholder="Amount Rs *" required>
+        <input class="form-control mb-2" name="note" placeholder="Note (cash / card / online)">
+        <button class="btn btn-main btn-sm"><i class="bi bi-save me-1"></i> Receive</button>
+      </form>
+    </div>
+    <div class="card p-3 mb-3">
+      <h6><i class="bi bi-journal-plus me-2 text-danger"></i>Add Udhaar (old debt)</h6>
+      <form method="post" action="{{ url_for('khata_debt') }}">
+        <input type="hidden" name="customer_id" value="{{ c.id }}">
+        <input type="hidden" name="back" value="{{ url_for('khata_cust', cid=c.id) }}">
+        <input class="form-control mb-2" name="amount" type="number" step="0.01" min="0.01" placeholder="Amount Rs *" required>
+        <input class="form-control mb-2" name="note" placeholder="Note (e.g. old udhaar)">
+        <button class="btn btn-outline-danger btn-sm"><i class="bi bi-plus me-1"></i> Add</button>
+      </form>
+    </div>
+    <div class="card p-3">
+      <h6><i class="bi bi-star-fill me-2 text-warning"></i>Loyalty Points</h6>
+      <p class="m-0 mb-2">Balance: <b>{{ '%g'|format(pts) }} pts</b></p>
+      <form method="post" action="{{ url_for('khata_points') }}">
+        <input type="hidden" name="customer_id" value="{{ c.id }}">
+        <input type="hidden" name="back" value="{{ url_for('khata_cust', cid=c.id) }}">
+        <input class="form-control mb-2" name="points" type="number" step="0.01" placeholder="Points (+ add / - cut) *" required>
+        <input class="form-control mb-2" name="note" placeholder="Reason">
+        <button class="btn btn-outline-primary btn-sm"><i class="bi bi-check me-1"></i> Adjust</button>
+      </form>
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="card p-3 mb-3">
+      <h6 class="m-0 mb-2">Khata Ledger</h6>
+      <table class="table table-sm table-hover align-middle" style="color:#333;">
+        <thead><tr><th>Date</th><th>Detail</th><th>Debit (udhaar)</th><th>Payment</th></tr></thead>
+        <tbody>{% for t in kx %}
+          <tr>
+            <td class="text-secondary small">{{ t.ts }}</td>
+            <td>{{ t.note }}</td>
+            <td class="text-danger fw-bold">{% if t.kind == 'debit' %}Rs {{ '%.2f'|format(t.amount) }}{% endif %}</td>
+            <td class="text-success fw-bold">{% if t.kind == 'credit' %}Rs {{ '%.2f'|format(t.amount) }}{% endif %}</td>
+          </tr>
+        {% else %}<tr><td colspan="4" class="text-secondary">No khata entries yet.</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+    <div class="card p-3">
+      <h6 class="m-0 mb-2">Loyalty Points History</h6>
+      <table class="table table-sm table-hover align-middle" style="color:#333;">
+        <thead><tr><th>Date</th><th>Reason</th><th>Points</th></tr></thead>
+        <tbody>{% for t in lx %}
+          <tr>
+            <td class="text-secondary small">{{ t.ts }}</td>
+            <td>{{ t.reason }}</td>
+            <td class="{{ 'text-success' if t.points > 0 else 'text-danger' }} fw-bold">{{ '%g'|format(t.points) }}</td>
+          </tr>
+        {% else %}<tr><td colspan="3" class="text-secondary">No points yet — every Rs 100 on a paid order earns points.</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

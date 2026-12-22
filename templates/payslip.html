@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block head %}<style>
+@media print{
+  .noprint{display:none} .main{margin:0} body{background:#fff}
+  .card{border:1px solid #ccc;box-shadow:none} .card:hover{transform:none}
+}
+.slip{max-width:640px;margin:auto;}
+.slip .sl-row{display:flex;justify-content:space-between;padding:7px 12px;border-bottom:1px dotted #c9d4e4;}
+.slip .lbl{font-weight:700;color:#5a6b82;}
+.slip .val{font-weight:800;}
+</style>{% endblock %}
+{% block body %}
+<div class="topbar noprint">
+  <h4 class="m-0"><i class="bi bi-receipt-cutoff me-2 text-primary"></i> Payslip — {{ month }}</h4>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-primary btn-sm px-3" href="{{ url_for('payroll_page', month=month) }}"><i class="bi bi-arrow-left me-1"></i> Payroll</a>
+    <button class="btn btn-main btn-sm px-3" onclick="window.print()"><i class="bi bi-printer me-1"></i> Print</button>
+  </div>
+</div>
+
+<div class="card p-4 slip shadow-sm">
+  <div class="text-center border-bottom pb-3 mb-3">
+    <h4 class="m-0">{{ shop|upper }}</h4>
+    <div class="fw-bold text-secondary">SALARY SLIP — {{ month }}</div>
+  </div>
+  <div class="sl-row"><span class="lbl">Employee</span><span class="val">{{ emp.name }}</span></div>
+  <div class="sl-row"><span class="lbl">Designation</span><span class="val">{{ emp.designation or '-' }}</span></div>
+  <div class="sl-row"><span class="lbl">Salary Type</span><span class="val">{{ emp.salary_type|upper }}</span></div>
+  <div class="sl-row"><span class="lbl">Join Date</span><span class="val">{{ emp.join_date or '-' }}</span></div>
+  <hr class="my-2">
+  <div class="sl-row"><span class="lbl">Days Present</span><span class="val">{{ run.present }}</span></div>
+  <div class="sl-row"><span class="lbl">Days Absent</span><span class="val">{{ run.absent }}</span></div>
+  <div class="sl-row"><span class="lbl">Basic Paid</span><span class="val">Rs {{ '%.0f'|format(run.basic_paid) }}</span></div>
+  <div class="sl-row"><span class="lbl">Allowances</span><span class="val">Rs {{ '%.0f'|format(run.allow_paid) }}</span></div>
+  <div class="sl-row"><span class="lbl">Advance Deducted</span><span class="val">&minus; Rs {{ '%.0f'|format(run.advance_cut) }}</span></div>
+  {% if run.eobi %}<div class="sl-row"><span class="lbl">EOBI</span><span class="val">&minus; Rs {{ '%.0f'|format(run.eobi) }}</span></div>{% endif %}
+  {% if run.tax %}<div class="sl-row"><span class="lbl">Income Tax</span><span class="val">&minus; Rs {{ '%.0f'|format(run.tax) }}</span></div>{% endif %}
+  <div class="sl-row border-top mt-2 pt-2"><span class="lbl fs-5">NET PAYABLE</span><span class="val fs-4">Rs {{ '%.0f'|format(run.net) }}</span></div>
+  <div class="sl-row"><span class="lbl">Status</span><span class="val">{{ 'PAID' if run.paid_flag else 'DUE' }}</span></div>
+  <div class="text-center small text-secondary mt-3">
+    Generated {{ run.ts[:16] }} &mdash; Software by <b>NEXORA TECHNOLOGIES</b></div>
+</div>
+{% endblock %}

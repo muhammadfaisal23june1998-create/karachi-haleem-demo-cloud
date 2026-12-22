@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block head %}
+<style>
+.inv-btn{display:flex;flex-direction:column;gap:7px;color:#1d2b3a;text-decoration:none;transition:.18s;position:relative;
+ padding:16px;border-radius:20px;}
+.inv-btn:hover{transform:translateY(-3px);box-shadow:0 16px 36px rgba(13,34,68,.18);color:#1d2b3a;}
+.inv-btn i.ic{width:44px;height:44px;border-radius:14px;color:#fff;display:flex;align-items:center;
+ justify-content:center;font-size:1.25rem;box-shadow:0 6px 16px rgba(13,34,68,.28);}
+.ic.g{background:linear-gradient(135deg,#34d399,#0a7a46);}
+.ic.b{background:linear-gradient(135deg,#4f9dff,#2b6cf0);}
+.ic.r{background:linear-gradient(135deg,#ff8fa3,#e53935);}
+.ic.o{background:linear-gradient(135deg,#ffd66b,#f59e0b);}
+.ic.p{background:linear-gradient(135deg,#b388ff,#7c4dff);}
+.inv-btn b{font-size:.95rem;font-weight:800;}
+.inv-btn small{color:#5b748e;font-weight:600;line-height:1.25;}
+.inv-btn .cnt{position:absolute;top:10px;right:10px;font-size:.68rem;font-weight:800;color:#0a7a46;
+ background:rgba(38,194,129,.14);border:1px solid rgba(38,194,129,.45);border-radius:20px;padding:2px 9px;}
+.badge-soft{background:rgba(38,194,129,.15);color:#0a7a46;font-weight:800;border-radius:20px;padding:.3em .8em;font-size:.72rem;}
+.badge-soft.warn{background:#fff3e0;color:#b45309;}
+.badge-soft.dang{background:#fdeaea;color:#c0392b;}
+.mini{font-size:.7rem;text-transform:uppercase;letter-spacing:.6px;color:#5b748e;font-weight:800;}
+</style>
+{% endblock %}
+{% block body %}
+<div class="gblob b1"></div><div class="gblob b2"></div><div class="gblob b3"></div>
+
+<div class="topbar" style="position:relative;z-index:1;">
+  <h4 class="m-0"><i class="bi bi-box-seam me-2 text-primary"></i>Inventory Dashboard</h4>
+  <span class="badge-soft {{ 'warn' if not posted }}">Opening stock: {{ 'POSTED + LOCKED' if posted else 'PENDING' }}</span>
+</div>
+
+<div class="glass p-3 mb-3 d-flex flex-wrap align-items-center justify-content-between" style="position:relative;z-index:1;">
+  <div>
+    <h5 class="m-0" style="font-weight:900;color:#0d2244;">Inventory Control Center &#128230;</h5>
+    <small class="text-secondary" style="font-weight:600;">Recipes, purchases, stock &amp; wastage &mdash; live values</small>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <span class="chip"><i class="bi bi-graph-up me-1 text-success"></i> Food Cost: {{ fc.pct|round(1) if fc.pct is defined else 0 }}%</span>
+    <span class="chip"><i class="bi bi-journals me-1 text-primary"></i> Recipes: {{ recs }}</span>
+  </div>
+</div>
+
+<div class="row g-3" style="position:relative;z-index:1;">
+  <div class="col-xl-3 col-md-4 col-6"><div class="glass gkpi h-100 d-flex align-items-center gap-3">
+    <div class="gic c2"><i class="bi bi-capslock-fill"></i></div>
+    <div><div class="glab">Stock Value</div><div class="gval">Rs {{ "{:,.0f}".format(val) }}</div>
+      <small style="color:#5b748e;font-weight:600;">{{ st|length }} raw items</small></div>
+  </div></div>
+  <div class="col-xl-3 col-md-4 col-6"><div class="glass gkpi h-100 d-flex align-items-center gap-3">
+    <div class="gic c1"><i class="bi bi-box-arrow-in-down"></i></div>
+    <div><div class="glab">Purchases (month)</div><div class="gval">Rs {{ "{:,.0f}".format(tin) }}</div>
+      <small style="color:#5b748e;font-weight:600;">GRN stock-in value</small></div>
+  </div></div>
+  <div class="col-xl-3 col-md-4 col-6"><div class="glass gkpi h-100 d-flex align-items-center gap-3">
+    <div class="gic c5"><i class="bi bi-box-arrow-right"></i></div>
+    <div><div class="glab">Stock Out (month)</div><div class="gval">Rs {{ "{:,.0f}".format(tout) }}</div>
+      <small style="color:#5b748e;font-weight:600;">Issue + wastage + production</small></div>
+  </div></div>
+  <div class="col-xl-3 col-md-4 col-6"><div class="glass gkpi h-100 d-flex align-items-center gap-3">
+    <div class="gic c4"><i class="bi bi-trash3"></i></div>
+    <div><div class="glab">Wastage (month)</div><div class="gval">Rs {{ "{:,.0f}".format(wast_m) }}</div>
+      <small style="color:#5b748e;font-weight:600;">{{ fc.wastage_pct|round(1) if fc.wastage_pct is defined else 0 }}% of 30-day revenue</small></div>
+  </div></div>
+</div>
+
+<div class="row g-3 mt-1" style="position:relative;z-index:1;">
+  <div class="col-lg-4"><div class="glass p-3 h-100">
+    <h6><i class="bi bi-pie-chart me-2 text-primary"></i> Stock Share by Value</h6>
+    <div class="donut" data-label="Rs {{ "{:,.0f}".format(val) }}"
+         style="background:conic-gradient({% set ns = namespace(a=0) %}{% for r in st[:5] %}{% set e = [ns.a, ns.a + (r.pct|round(1))] %}{% if not loop.first %},{% endif %}{{ ['#4f9dff','#34d399','#ffd66b','#ff8fa3','#b388ff'][loop.index0] }} {{ ns.a|round(1) }}% {{ (ns.a + r.pct)|round(1) }}%{% set ns.a = ns.a + r.pct %}{% endfor %}{% if ns.a < 99.9 %},{% set ns2 = namespace(s='') %}#d8e1ec {{ ns.a|round(1) }}% 100%{% endif %});"></div>
+    <div class="mt-3">
+      {% for r in st[:5] %}
+      <div class="d-flex align-items-center gap-2 mb-2">
+        <i style="display:inline-block;width:11px;height:11px;border-radius:3px;flex:0 0 11px;background:{{ ['#4f9dff','#34d399','#ffd66b','#ff8fa3','#b388ff'][loop.index0] }};"></i>
+        <span class="small" style="font-weight:700;color:#33475c;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;">{{ r.name }}</span>
+        <span class="small" style="font-weight:800;color:#0d2244;">{{ "{:.1f}".format(r.pct) }}%</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div></div>
+
+  <div class="col-lg-8"><div class="glass p-3 h-100">
+    <h6><i class="bi bi-grid-3x3-gap-fill me-2 text-primary"></i> Inventory Modules &mdash; everything from here</h6>
+    <div class="row g-2">
+      {% set mods = [
+        ('inv_settings','bi-sliders','g','Settings','Branch &middot; Department &middot; Category'),
+        ('inv_items','bi-boxes','b','Raw Materials','Items + Purchase / Issue / Recipe units'),
+        ('inv_opening','bi-1-circle-fill','o','Opening Data','One time &mdash; save then post (lock)'),
+        ('inv_grn','bi-box-arrow-in-down','g','Purchasing GRN','Goods received &mdash; stock in'),
+        ('inv_issue','bi-box-arrow-right','b','Stock Issue','Issue stock to department'),
+        ('inv_adjust','bi-arrows-angle-contract','p','Stock Adjustment','Fix stock by physical count'),
+        ('inv_wastage','bi-trash3','r','Wastage / Discard','Damaged or wasted stock'),
+        ('inv_recipes','bi-journal-bookmark-fill','o','Recipe Management','Dish materials + cost'),
+        ('inv_production','bi-play-btn','g','Production','Produce from recipe &rarr; product'),
+        ('inv_ledger','bi-clipboard2-data-fill','p','All-In-One Sheet','Total in/out + balance + %'),
+        ('inv_reports','bi-file-earmark-spreadsheet','b','Inventory Reports','Filters + Excel + PDF'),
+        ('inv_products_old','bi-grid','r','Finished Products','Old product stock page')] %}
+      {% for ep, icn, col, ttl, sub in mods %}
+      <div class="col-md-4 col-6">
+        <a class="inv-btn glass {{ '' if posted or ep != 'inv_opening' }}" href="{{ url_for(ep) }}">
+          {% if ep == 'inv_opening' and posted %}<span class="cnt">&#10003;</span>{% endif %}
+          <i class="ic {{ col }} {{ icn }}"></i><b>{{ ttl }}</b><small>{{ sub|safe }}</small>
+        </a>
+      </div>
+      {% endfor %}
+    </div>
+  </div></div>
+</div>
+
+<div class="row g-3 mt-1" style="position:relative;z-index:1;">
+  <div class="col-lg-6"><div class="glass p-3 h-100">
+    <h6><i class="bi bi-clock-history me-2 text-primary"></i> Latest GRN (Purchases)</h6>
+    <table class="table table-sm table-hover align-middle mb-0">
+      <thead><tr><th>GRN</th><th>Bill #</th><th class="text-end">Amount</th></tr></thead>
+      <tbody>
+      {% for g in grn %}
+        <tr><td><b>{{ g.grn }}</b><br><small class="text-secondary">{{ g.ts[:16] }}</small></td>
+            <td>{{ g.inv_no or "-" }}<br><small class="text-secondary">{{ g.note or "" }}</small></td>
+            <td class="text-end"><b>Rs {{ "{:,.0f}".format(g.tot) }}</b></td></tr>
+      {% else %}<tr><td colspan="3" class="text-secondary">No GRN yet.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div></div>
+  <div class="col-lg-6"><div class="glass p-3 h-100">
+    <h6><i class="bi bi-clock-history me-2 text-primary"></i> Latest Issues</h6>
+    <table class="table table-sm table-hover align-middle mb-0">
+      <thead><tr><th>Ref</th><th>Note</th><th class="text-end">Value</th></tr></thead>
+      <tbody>
+      {% for s in iss %}
+        <tr><td><b>{{ s.ref }}</b><br><small class="text-secondary">{{ s.ts[:16] }}</small></td>
+            <td><small>{{ s.note or "" }}</small></td>
+            <td class="text-end"><b>Rs {{ "{:,.0f}".format(s.tot) }}</b></td></tr>
+      {% else %}<tr><td colspan="3" class="text-secondary">No issues yet.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div></div>
+</div>
+
+{% if low or fc.pct is defined %}
+<div class="glass p-3 mt-3" style="position:relative;z-index:1;">
+  <div class="row g-3">
+    <div class="col-lg-6">
+      <h6 class="text-danger"><i class="bi bi-exclamation-triangle me-2"></i> Low Stock &mdash; re-order required</h6>
+      <div class="d-flex flex-wrap gap-2">
+        {% for l in low[:10] %}<span class="badge-soft dang">{{ l.name }} &mdash; {{ "{:g}".format(l.bal) }} {{ l.pu }} (min {{ "{:g}".format(l.minqty) }})</span>
+        {% else %}<span class="text-secondary small">All raw stock healthy &#10003;</span>{% endfor %}
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <h6><i class="bi bi-cup-hot me-2 text-primary"></i> Food Cost (30 days)</h6>
+      <div class="gbar mb-2"><i style="width:{{ [fc.pct|round(1)|int,100]|min if fc.pct is defined else 0 }}%;background:linear-gradient(90deg,#ff8fa3,#e53935);"></i></div>
+      <div class="d-flex gap-4 flex-wrap small" style="font-weight:700;color:#33475c;">
+        <span>Food Cost: <b>{{ fc.pct|round(1) if fc.pct is defined else 0 }}%</b></span>
+        <span>Material used: <b class="text-danger">Rs {{ "{:,.0f}".format(fc.material) if fc.material is defined else 0 }}</b></span>
+        <span>Wastage: <b class="text-warning">Rs {{ "{:,.0f}".format(fc.wastage) if fc.wastage is defined else 0 }}</b></span>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

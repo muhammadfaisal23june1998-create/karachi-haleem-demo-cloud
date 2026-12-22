@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="topbar">
+  <h4 class="m-0"><i class="bi bi-box-arrow-in-down me-2 text-danger"></i> Purchases &amp; Stock</h4>
+  <span class="badge bg-danger noprint">Today's purchases: Rs {{ '%.0f'|format(tot) }}</span>
+</div>
+<div class="row g-3">
+  <div class="col-lg-5">
+    <div class="card p-3 mb-3">
+      <h6><i class="bi bi-plus-circle me-2 text-danger"></i> New Purchase (when stock arrives)</h6>
+      <form method="post" action="{{ url_for('purchase_add') }}">
+        <div class="row g-2">
+          <div class="col-8"><label class="form-label small">Supplier <a href="#sup" class="text-decoration-none">(+)</a></label>
+            <select class="form-select" name="supplier">
+              <option value="">- none -</option>
+              {% for s in sups %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+            </select></div>
+          <div class="col-4"><label class="form-label small">Qty *</label>
+            <input class="form-control" name="qty" type="number" step="0.01" required></div>
+          <div class="col-8"><label class="form-label small">Item</label>
+            <select class="form-select" name="product">
+              <option value="">- none -</option>
+              {% for p in prods %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}
+            </select></div>
+          <div class="col-4"><label class="form-label small">Unit Cost</label>
+            <input class="form-control" name="unit_cost" type="number" step="0.01" value="0"></div>
+          <div class="col-12"><label class="form-label small">Note (bill #, wagon #)</label>
+            <input class="form-control" name="note"></div>
+        </div>
+        <button class="btn btn-main mt-2"><i class="bi bi-save me-1"></i> Purchase Add + Stock In</button>
+      </form>
+    </div>
+    <div class="card p-3 mb-3" id="sup">
+      <h6><i class="bi bi-truck me-2 text-danger"></i> Suppliers</h6>
+      <form method="post" action="{{ url_for('supplier_add') }}" class="row g-2">
+        <div class="col-6"><input class="form-control" name="name" placeholder="Supplier name" required></div>
+        <div class="col-6"><input class="form-control" name="phone" placeholder="Mobile"></div>
+        <div class="col-12"><button class="btn btn-outline-danger btn-sm"><i class="bi bi-plus"></i> Supplier Add</button></div>
+      </form>
+      <div class="mt-2">{% for s in sups %}
+        <span class="badge bg-secondary mb-1">{{ s.name }} {% if s.phone %}{{ s.phone }}{% endif %}</span>{% else %}
+        <span class="text-secondary small">No suppliers.</span>{% endfor %}</div>
+    </div>
+    <div class="card p-3">
+      <h6><i class="bi bi-sliders me-2 text-primary"></i> Stock Adjust / Wastage</h6>
+      <form method="post" action="{{ url_for('stock_adjust') }}" class="row g-2">
+        <div class="col-7"><select class="form-select" name="product" required>
+          {% for p in prods %}<option value="{{ p.id }}">{{ p.name }} (stock {{ p.stock }})</option>{% endfor %}
+        </select></div>
+        <div class="col-3"><input class="form-control" name="val" placeholder="/value"></div>
+        <div class="col-2 d-flex"><select class="form-select" name="mode">
+          <option value="set">Set</option><option value="add">+/-</option></select></div>
+        <div class="col-10"><input class="form-control" name="reason" placeholder="Reason (error, count, new count)"></div>
+        <div class="col-2"><button class="btn btn-main btn-sm w-100">OK</button></div>
+      </form>
+      <hr>
+      <form method="post" action="{{ url_for('wastage_add') }}" class="row g-2 noprint">
+        <div class="col-7"><select class="form-select form-select-sm" name="product">
+          {% for p in prods %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}
+        </select></div>
+        <div class="col-3"><input class="form-control form-control-sm" name="qty" type="number" step="0.01" placeholder="Qty"></div>
+        <div class="col-2"><button class="btn btn-outline-danger btn-sm w-100"><i class="bi bi-trash"></i> Waste</button></div>
+        <div class="col-12"><input class="form-control form-control-sm" name="reason" placeholder="Wastage reason"></div>
+      </form>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="card p-3 mb-3">
+      <h6><i class="bi bi-receipt me-2 text-danger"></i> Recent Purchases</h6>
+      <div style="max-height:300px;overflow:auto">
+      <table class="table table-sm table-hover mb-0"><thead><tr><th>Time</th><th>Item</th><th>Supplier</th>
+        <th>Qty</th><th>Cost</th><th>Amount</th></tr></thead>
+      <tbody>{% for r in rows %}<tr><td class="small">{{ r.ts }}</td><td>{{ r.item or '-' }}</td><td>{{ r.sup or '-' }}</td>
+        <td>{{ r.qty }}</td><td>Rs {{ '%.0f'|format(r.unit_cost) }}</td><td class="fw-bold">Rs {{ '%.0f'|format(r.amount) }}</td></tr>
+      {% else %}<tr><td colspan="6" class="text-secondary">No purchases.</td></tr>{% endfor %}</tbody></table>
+      </div>
+    </div>
+    <div class="card p-3">
+      <h6><i class="bi bi-arrow-down-up me-2 text-primary"></i> Stock Movement Log</h6>
+      <div style="max-height:280px;overflow:auto">
+      <table class="table table-sm mb-0"><thead><tr><th>Time</th><th>Item</th><th>Change</th><th>Reason</th></tr></thead>
+      <tbody>{% for m in mv %}<tr><td class="small">{{ m.ts }}</td><td>{{ m.name or '-' }}</td>
+        <td>{{ '+' if m.delta > 0 else '' }}{{ m.delta }}</td><td class="small text-secondary">{{ m.reason }}</td></tr>
+      {% else %}<tr><td colspan="4" class="text-secondary">No movements.</td></tr>{% endfor %}</tbody></table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

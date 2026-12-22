@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+{% block head %}<style>
+.att-grid td, .att-grid th{padding:2px;font-size:.7rem;text-align:center;border:1px solid #e2e9f3;}
+.att-grid .cell{cursor:pointer;width:26px;height:26px;border-radius:6px;font-weight:800;display:inline-block;line-height:26px;}
+.P{background:#e8f5e9;color:#188038;} .A{background:#fdecea;color:#c5221f;} .H{background:#fff8e1;color:#a56d00;}
+.pcell{color:#c3ccd8;}
+.thead-sticky thead th{position:sticky;top:0;background:#0d2244;color:#fff;z-index:2;}
+</style>{% endblock %}
+{% block body %}
+<div class="topbar">
+  <h4 class="m-0"><i class="bi bi-cash-stack me-2 text-primary"></i> Payroll &amp; Attendance</h4>
+  <form class="d-flex gap-2" method="get" action="{{ url_for('payroll_page') }}">
+    <input class="form-control" type="month" name="month" value="{{ month }}">
+    <button class="btn btn-main btn-sm px-3"><i class="bi bi-calendar3 me-1"></i> Go</button>
+  </form>
+</div>
+
+<div class="row g-3">
+  <!-- employees -->
+  <div class="col-xl-5"><div class="card p-3 h-100">
+    <h6><i class="bi bi-people me-2 text-primary"></i> Employees</h6>
+    <div style="max-height:52vh;overflow:auto">
+    <table class="table table-sm table-hover align-middle">
+      <thead><tr><th>Name</th><th>Type</th><th class="text-end">Basic</th><th class="text-end">Allow</th><th></th></tr></thead>
+      <tbody>
+      {% for e in emps %}
+        <tr class="{{ '' if e.active else 'opacity-50' }}">
+          <td><b>{{ e.name }}</b><br><span class="small text-secondary">{{ e.designation }}{% if not e.active %} (inactive){% endif %}</span></td>
+          <td><span class="badge {{ 'bg-info' if e.salary_type == 'monthly' else 'bg-warning text-dark' }}">{{ e.salary_type|upper }}</span></td>
+          <td class="text-end">{{ '%.0f'|format(e.basic) }}</td>
+          <td class="text-end">{{ '%.0f'|format(e.allowances) }}</td>
+          <td class="text-end">
+            <button class="btn btn-sm btn-outline-primary py-0 px-2" data-bs-toggle="modal" data-bs-target="#eModal{{ e.id }}"><i class="bi bi-pencil"></i></button>
+            <form class="d-inline" method="post" action="{{ url_for('payroll_page') }}" onsubmit="return confirm('Delete {{ e.name }} with attendance, advances and runs?')">
+              <input type="hidden" name="act" value="emp_del"><input type="hidden" name="emp_id" value="{{ e.id }}">
+              <input type="hidden" name="month" value="{{ month }}">
+              <button class="btn btn-sm btn-outline-danger py-0 px-2"><i class="bi bi-x-lg"></i></button>
+            </form>
+          </td>
+        </tr>
+      {% else %}<tr><td colspan="5" class="text-secondary text-center py-3">No employees yet — add below.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <form method="post" action="{{ url_for('payroll_page') }}" class="row g-2 mt-1 align-items-end border-top pt-2">
+      <input type="hidden" name="act" value="emp_add"><input type="hidden" name="month" value="{{ month }}">
+      <div class="col-md-4"><label class="form-label small mb-0">Name *</label><input class="form-control form-control-sm" name="name" required></div>
+      <div class="col-md-4"><label class="form-label small mb-0">Designation</label><input class="form-control form-control-sm" name="designation"></div>
+      <div class="col-md-4"><label class="form-label small mb-0">Phone</label><input class="form-control form-control-sm" name="phone"></div>
+      <div class="col-md-4"><label class="form-label small mb-0">Join date</label><input class="form-control form-control-sm" type="date" name="join_date"></div>
+      <div class="col-md-4"><label class="form-label small mb-0">Salary type</label>
+        <select class="form-select form-select-sm" name="salary_type"><option value="monthly">Monthly (basic)</option><option value="daily">Daily wage (per day)</option></select></div>
+      <div class="col-md-4"><label class="form-label small mb-0">Basic (Rs)</label><input class="form-control form-control-sm" type="number" step="1" name="basic" required></div>
+      <div class="col-md-3"><label class="form-label small mb-0">Allowances (Rs)</label><input class="form-control form-control-sm" type="number" step="1" name="allowances" value="0"></div>
+      <div class="col-md-3"><label class="form-label small mb-0">EOBI (Rs/month)</label><input class="form-control form-control-sm" type="number" step="1" name="eobi" value="0"></div>
+      <div class="col-md-3"><label class="form-label small mb-0">Tax (Rs/month)</label><input class="form-control form-control-sm" type="number" step="1" name="tax" value="0"></div>
+      <div class="col-md-3"><button class="btn btn-main btn-sm w-100"><i class="bi bi-person-plus me-1"></i> Add</button></div>
+    </form>
+  </div></div>
+
+  <!-- attendance grid -->
+  <div class="col-xl-4"><div class="card p-3 h-100">
+    <h6><i class="bi bi-calendar3-week me-2 text-warning"></i> Attendance — {{ month }}
+      <span class="small text-secondary">(click: P &rarr; A &rarr; H &rarr; W &rarr; clear)</span></h6>
+    <div style="max-height:60vh;overflow:auto">
+    <table class="table table-sm table-bordered att-grid thead-sticky mb-0">
+      <thead><tr><th class="text-start">Employee</th>{% for d in days %}<th>{{ '%02d'|format(d[8:]|int) }}</th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for e in emps if e.active %}
+        <tr><td class="text-start text-truncate" style="max-width:90px">{{ e.name }}</td>
+        {% for d in days %}
+          {% set st = att[e.id ~ '|' ~ d] %}
+          <td><span class="cell {{ st if st else 'pcell' }}" id="c{{ e.id }}_{{ d }}" title="{{ e.name }} {{ d }}"
+               onclick="cyc({{ e.id }}, '{{ d }}')">{{ st if st else '&middot;' }}</span></td>
+        {% endfor %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <p class="small text-secondary mb-0 mt-2"><b>P</b> Present &middot; <b>A</b> Absent &middot; <b>H</b> Half day &middot; <b>W</b> Weekly off (paid). Monthly = basic &minus; absent&times;basic/26; daily wage = present&times;basic.</p>
+  </div></div>
+
+  <!-- advances + run -->
+  <div class="col-xl-3"><div class="card p-3 mb-3">
+    <h6><i class="bi bi-arrow-down-right-circle me-2 text-danger"></i> Advances ({{ month }})</h6>
+    <table class="table table-sm table-hover mb-2">
+      <tbody>
+      {% for a in advs %}
+        <tr><td><b>{{ a.ename or '?' }}</b><br><span class="small text-secondary">{{ a.ts[:16] }} {{ a.note }}</span></td>
+          <td class="text-end fw-bold">{{ '%.0f'|format(a.amount) }}</td>
+          <td class="text-end"><form method="post" action="{{ url_for('payroll_page') }}">
+            <input type="hidden" name="act" value="advance_del"><input type="hidden" name="aid" value="{{ a.id }}">
+            <input type="hidden" name="month" value="{{ month }}">
+            <button class="btn btn-sm btn-outline-danger py-0 px-1"><i class="bi bi-x"></i></button></form></td></tr>
+      {% else %}<tr><td class="text-secondary">No advances this month.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    <form method="post" action="{{ url_for('payroll_page') }}" class="row g-2 align-items-end">
+      <input type="hidden" name="act" value="advance_add"><input type="hidden" name="month" value="{{ month }}">
+      <div class="col-7"><label class="form-label small mb-0">Employee</label>
+        <select class="form-select form-select-sm" name="emp_id" required>
+          {% for e in emps %}<option value="{{ e.id }}">{{ e.name }}</option>{% endfor %}</select></div>
+      <div class="col-5"><label class="form-label small mb-0">Amount</label>
+        <input class="form-control form-control-sm" type="number" step="1" name="amount" required></div>
+      <div class="col-8"><input class="form-control form-control-sm" name="note" placeholder="Note (optional)"></div>
+      <div class="col-4"><button class="btn btn-main btn-sm w-100"><i class="bi bi-plus-lg"></i> Add</button></div>
+    </form>
+  </div>
+
+  <div class="card p-3">
+    <h6><i class="bi bi-wallet2 me-2 text-success"></i> Salary Run — {{ month }}</h6>
+    <form method="post" action="{{ url_for('payroll_page') }}" class="d-flex gap-2 mb-2">
+      <input type="hidden" name="act" value="run"><input type="hidden" name="month" value="{{ month }}">
+      <button class="btn btn-main btn-sm flex-fill"><i class="bi bi-calculator me-1"></i> Calculate / Recalculate</button>
+    </form>
+    <form method="post" action="{{ url_for('payroll_page') }}" onsubmit="return confirm('Clear all UNPAID runs for {{ month }}?')" class="mb-2">
+      <input type="hidden" name="act" value="run_del"><input type="hidden" name="month" value="{{ month }}">
+      <button class="btn btn-outline-danger btn-sm w-100"><i class="bi bi-arrow-counterclockwise me-1"></i> Clear Unpaid</button>
+    </form>
+    <table class="table table-sm table-hover align-middle mb-2">
+      <thead><tr><th>Employee</th><th class="text-end">Net</th><th>Paid</th><th></th></tr></thead>
+      <tbody>
+      {% for r in runs %}
+        <tr>
+          <td><b>{{ r.ename or '?' }}</b><br><span class="small text-secondary">P{{ r.present }} / A{{ r.absent }} &middot; cut {{ '%.0f'|format(r.advance_cut) }}{% if r.eobi %} &middot; EOBI {{ '%.0f'|format(r.eobi) }}{% endif %}{% if r.tax %} &middot; Tax {{ '%.0f'|format(r.tax) }}{% endif %}</span></td>
+          <td class="text-end fw-bold">{{ '%.0f'|format(r.net) }}</td>
+          <td><span class="badge {{ 'bg-success' if r.paid_flag else 'bg-warning text-dark' }}">{{ 'PAID' if r.paid_flag else 'DUE' }}</span></td>
+          <td class="text-end">
+            <a class="btn btn-sm btn-outline-secondary py-0 px-1" href="{{ url_for('payslip_page', month=month, eid=r.emp_id) }}" title="Payslip"><i class="bi bi-receipt"></i></a>
+            <form class="d-inline" method="post" action="{{ url_for('payroll_page') }}">
+              <input type="hidden" name="act" value="run_paid"><input type="hidden" name="run_id" value="{{ r.id }}">
+              <input type="hidden" name="month" value="{{ month }}">
+              <button class="btn btn-sm {{ 'btn-outline-secondary' if r.paid_flag else 'btn-outline-success' }} py-0 px-1" title="Toggle paid"><i class="bi {{ 'bi-arrow-counterclockwise' if r.paid_flag else 'bi-check-lg' }}"></i></button>
+            </form></td></tr>
+      {% else %}<tr><td colspan="4" class="text-secondary">Run not done yet — press Calculate.</td></tr>{% endfor %}
+      </tbody>
+      {% if runs %}<tfoot><tr><th>Total</th><th class="text-end">{{ '%.0f'|format(tot_net) }}</th><th colspan="2"></th></tr></tfoot>{% endif %}
+    </table>
+  </div></div>
+</div>
+
+<!-- edit employee modals -->
+{% for e in emps %}
+<div class="modal fade" id="eModal{{ e.id }}"><div class="modal-dialog"><div class="modal-content">
+  <form method="post" action="{{ url_for('payroll_page') }}">
+    <input type="hidden" name="act" value="emp_edit"><input type="hidden" name="emp_id" value="{{ e.id }}">
+    <input type="hidden" name="month" value="{{ month }}">
+    <div class="modal-header py-2"><h6 class="modal-title">Edit — {{ e.name }}</h6>
+      <button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body row g-2">
+      <div class="col-md-6"><label class="form-label small mb-0">Name</label><input class="form-control form-control-sm" name="name" value="{{ e.name }}" required></div>
+      <div class="col-md-6"><label class="form-label small mb-0">Designation</label><input class="form-control form-control-sm" name="designation" value="{{ e.designation }}"></div>
+      <div class="col-md-6"><label class="form-label small mb-0">Phone</label><input class="form-control form-control-sm" name="phone" value="{{ e.phone }}"></div>
+      <div class="col-md-6"><label class="form-label small mb-0">Join date</label><input class="form-control form-control-sm" type="date" name="join_date" value="{{ e.join_date }}"></div>
+      <div class="col-md-6"><label class="form-label small mb-0">Salary type</label>
+        <select class="form-select form-select-sm" name="salary_type">
+          <option value="monthly" {{ 'selected' if e.salary_type == 'monthly' }}>Monthly (basic)</option>
+          <option value="daily" {{ 'selected' if e.salary_type == 'daily' }}>Daily wage (per day)</option></select></div>
+      <div class="col-md-3"><label class="form-label small mb-0">Basic</label><input class="form-control form-control-sm" type="number" step="1" name="basic" value="{{ e.basic }}"></div>
+      <div class="col-md-3"><label class="form-label small mb-0">Allowances</label><input class="form-control form-control-sm" type="number" step="1" name="allowances" value="{{ e.allowances }}"></div>
+      <div class="col-md-3"><label class="form-label small mb-0">EOBI (Rs)</label><input class="form-control form-control-sm" type="number" step="1" name="eobi" value="{{ e.eobi or 0 }}"></div>
+      <div class="col-md-3"><label class="form-label small mb-0">Tax (Rs)</label><input class="form-control form-control-sm" type="number" step="1" name="tax" value="{{ e.tax or 0 }}"></div>
+      <div class="col-md-6 form-check ms-2 mt-2">
+        <input class="form-check-input" type="checkbox" name="active" value="1" id="ac{{ e.id }}" {{ '' if e.active else '' }} {{ 'checked' if e.active }}>
+        <label class="form-check-label small" for="ac{{ e.id }}">Active</label></div>
+    </div>
+    <div class="modal-footer py-2"><button class="btn btn-main"><i class="bi bi-save me-1"></i> Save</button></div>
+  </form>
+</div></div></div>
+{% endfor %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+// attendance cycle: P -> A -> H -> clear (server remembers)
+const NEXT = {P: 'A', A: 'H', H: 'W', W: '', '': 'P'};
+const CLS  = {P: 'P', A: 'A', H: 'H', W: 'W'};
+function cyc(eid, day) {
+  const cell = document.getElementById('c' + eid + '_' + day);
+  const cur = cell.textContent.trim();
+  const nxt = NEXT[cur === '\u00B7' ? '' : cur] !== undefined ? NEXT[cur === '\u00B7' ? '' : cur] : NEXT[''];
+  const fd = new FormData();
+  fd.append('act', 'att'); fd.append('emp_id', eid); fd.append('day', day);
+  fd.append('status', nxt || 'X');
+  fetch(location.pathname + '?month={{ month }}', {method: 'POST', body: fd})
+    .then(r => r.json()).then(res => {
+      if (!res.ok) return;
+      cell.textContent = nxt || '\u00B7';
+      cell.className = 'cell ' + (CLS[nxt] || 'pcell');
+    });
+}
+</script>
+{% endblock %}

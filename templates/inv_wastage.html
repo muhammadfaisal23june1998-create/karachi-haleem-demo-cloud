@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block head %}
+<style>
+.grnrow{display:grid;grid-template-columns:44px 2fr 1.1fr 1.2fr 1fr 1.1fr 36px;gap:8px;align-items:center;padding:7px 0;}
+.grnrow select,.grnrow input{padding:.55rem .7rem;border-radius:11px;border:2px solid #dfe6f0;background:#f8fafd;font-size:.92rem;}
+.gh th{font-size:.68rem;text-transform:uppercase;color:#6b7d92;letter-spacing:.5px;}
+.badge-soft{background:#fdeaea;color:#c0392b;font-weight:800;border-radius:20px;padding:.3em .8em;font-size:.72rem;}
+</style>
+{% endblock %}
+{% block body %}
+<div class="topbar">
+  <h4 class="m-0"><i class="bi bi-trash3 me-2 text-primary"></i>Wastage / Discard</h4>
+  <div>
+  <button class="btn btn-main btn-sm" data-bs-toggle="modal" data-bs-target="#addModal"><i class="bi bi-plus-lg me-1"></i>New Wastage</button>
+  <a class="btn btn-main btn-sm" href="{{ url_for('inventory') }}"><i class="bi bi-arrow-left me-1"></i>Dashboard</a>
+  </div>
+</div>
+
+<div class="modal fade" id="addModal"><div class="modal-dialog modal-xl modal-dialog-centered"><div class="modal-content">
+  <div class="modal-header py-2"><h6 class="modal-title text-primary"><i class="bi bi-exclamation-octagon"></i> Wastage entry &mdash; deducted from stock and counted in lost value</h6>
+    <button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body">
+  <form method="post">
+    <div class="row g-2 mb-2">
+      <div class="col-md-3"><label class="form-label">Wastage Type</label>
+        <select class="form-select" name="rtype">
+          <option value="damage">Damaged</option>
+          <option value="expiry">Expired</option>
+          <option value="spill">Spilled</option>
+          <option value="burnt">Burnt</option>
+          <option value="other">Other</option>
+        </select></div>
+      <div class="col-md-9"><label class="form-label">Note</label><input class="form-control" name="note" placeholder="Enter reason..."></div>
+    </div>
+    <div class="grnrow gh" style="padding:0;border-bottom:2px solid #eef2f7;margin-bottom:6px;">
+      <b>#</b><b>Item</b><b class="text-secondary">Balance</b><b>Wastage Qty (IU)</b><b class="text-secondary">Base Qty</b><b class="text-secondary">Value</b><b></b>
+    </div>
+    <div id="wasrows"></div>
+    <div class="d-flex justify-content-between mt-3">
+      <div class="h5 m-0">Total lost: <b id="wtotal" style="color:#c0392b">Rs 0</b></div>
+      <button class="btn btn-main btn-lg" style="background:linear-gradient(135deg,#c0392b,#a3231f)"><i class="bi bi-send-check me-1"></i>Post Wastage</button>
+    </div>
+  </form>
+  </div></div></div></div>
+
+<div class="card p-3 mt-3">
+  <h6><i class="bi bi-list-check"></i> Wastage History</h6>
+  <div class="table-responsive">
+  <table class="table table-sm table-hover align-middle mb-0 gh">
+    <thead><tr><th>Time</th><th>Ref</th><th>Type</th><th>Note</th><th class="text-end">Value</th><th class="text-center">Actions</th></tr></thead>
+    <tbody>
+    {% for w in rows %}
+      <tr><td><small>{{ w.ts[:16] }}</small></td><td><b>{{ w.ref }}</b></td>
+      <td><span class="badge bg-danger">{{ w.rtype }}</span></td>
+      <td><small class="text-secondary">{{ w.note }}</small></td>
+      <td class="text-end"><b>Rs {{ "{:,.0f}".format(w.tot) }}</b></td>
+      <td class="text-center">
+        <button class="btn btn-sm btn-outline-primary me-1" data-bs-toggle="modal" data-bs-target="#editModal"
+          data-id="{{ w.id }}" data-rtype="{{ w.rtype or 'damage' }}" data-note="{{ w.note or '' }}" title="Edit entry"><i class="bi bi-pencil"></i></button>
+        <a class="btn btn-sm btn-outline-danger" href="{{ url_for('inv_wastage_del', wid=w.id) }}" onclick="return confirm('Delete this wastage entry? Its stock will be restored.')">&#10005;</a></td></tr>
+    {% else %}<tr><td colspan="6" class="text-secondary">No wastage yet &mdash; a good sign.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+
+<div class="modal fade" id="editModal"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+  <div class="modal-header py-2"><h6 class="modal-title text-primary"><i class="bi bi-pencil"></i> Edit Wastage Entry</h6>
+    <button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <form method="post" id="editForm">
+  <div class="modal-body">
+    <label class="form-label">Wastage Type</label>
+    <select class="form-select mb-2" name="rtype" id="eType">
+      <option value="damage">Damaged</option>
+      <option value="expiry">Expired</option>
+      <option value="spill">Spilled</option>
+      <option value="burnt">Burnt</option>
+      <option value="other">Other</option>
+    </select>
+    <label class="form-label">Note</label><input class="form-control" name="note" id="eNote">
+  </div>
+  <div class="modal-footer py-2"><button class="btn btn-main">Save Changes</button></div>
+  </form>
+</div></div></div>
+
+<script>
+document.getElementById('editModal').addEventListener('show.bs.modal', function(ev){
+  var b = ev.relatedTarget;
+  if (!b) return;
+  var f = document.getElementById('editForm');
+  f.action = '{{ url_for("inv_wastage_edit", wid=0) }}'.replace('/0', '/' + b.dataset.id);
+  f.elements.rtype.value = b.dataset.rtype || 'damage';
+  f.elements.note.value = b.dataset.note || '';
+});
+</script>
+
+<script>
+var IDATA = {};
+var BAL = {};
+var AVG = {};
+{% for it in opts['items'] %}IDATA[{{ it.id }}] = {n: {{ it.name|tojson }}, iu: {{ it.iu|tojson }}, ifac: {{ it.ifac }}};
+{% endfor %}
+{% for r in st %}BAL[{{ r.id }}] = "{{ '{:,.2f}'.format(r.bal) }} {{ r.pu }}";
+AVG[{{ r.id }}] = {{ r.avg|round(2) }};
+{% endfor %}
+function rowHTML(){
+  var opts = '<option value="0">-- select item --</option>';
+  for(var k in IDATA){ opts += '<option value="'+k+'">'+IDATA[k].n+' ('+IDATA[k].iu+')</option>'; }
+  return '<div class="grnrow"><b>-</b>'+
+    '<select name="wsel">'+opts+'</select>'+
+    '<div class="wbal qb">-</div>'+
+    '<input type="number" step="any" class="wqty" value="0">'+
+    '<div class="wbq qb">-</div>'+
+    '<div class="wval qb">Rs 0</div>'+
+    '<button type="button" class="btn btn-sm btn-outline-danger" onclick="delRow(this)">&#10005;</button></div>';
+}
+function delRow(b){ b.closest('.grnrow').remove(); renderRows(); }
+function renderRows(){
+  var rows = document.querySelectorAll('#wasrows .grnrow');
+  var tot = 0;
+  rows.forEach(function(r, i){
+    r.children[0].textContent = (i+1);
+    var sel = r.querySelector('select');
+    var iid = sel.value;
+    var qin = r.querySelector('.wqty');
+    qin.name = iid ? 'wq_'+iid : 'wq_skip';
+    r.querySelector('.wbal').textContent = iid ? (BAL[iid]||'-') : '-';
+    var q = parseFloat(qin.value)||0;
+    var bqm = iid && IDATA[iid] ? q*(IDATA[iid].ifac||1) : 0;
+    var val = bqm*(AVG[iid]||0);
+    tot += val;
+    r.querySelector('.wbq').textContent = iid ? bqm.toFixed(3) : '-';
+    r.querySelector('.wval').textContent = 'Rs ' + Math.round(val);
+  });
+  document.getElementById('wtotal').textContent = 'Rs ' + Math.round(tot).toLocaleString();
+}
+function addWasRow(){ var d=document.createElement('div'); d.innerHTML = rowHTML(); document.getElementById('wasrows').appendChild(d.firstChild); renderRows(); }
+document.addEventListener('input', function(e){ if(e.target.classList.contains('wqty')) renderRows(); });
+document.addEventListener('change', function(e){ if(e.target.name === 'wsel') renderRows(); });
+addWasRow(); addWasRow(); addWasRow();
+</script>
+{% endblock %}

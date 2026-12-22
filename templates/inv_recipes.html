@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block head %}
+<style>
+.grnrow{display:grid;grid-template-columns:44px 2fr 1.1fr 1.1fr 1.1fr 1.2fr 36px;gap:8px;align-items:center;padding:7px 0;}
+.grnrow select,.grnrow input{padding:.55rem .7rem;border-radius:11px;border:2px solid #dfe6f0;background:#f8fafd;font-size:.92rem;}
+.gh th{font-size:.68rem;text-transform:uppercase;color:#6b7d92;letter-spacing:.5px;}
+.gp{font-weight:900;border-radius:20px;padding:.2em .7em;font-size:.75rem;}
+.gp.ok{background:rgba(38,194,129,.15);color:#0a7a46;}
+.gp.bad{background:#fdeaea;color:#c0392b;}
+</style>
+{% endblock %}
+{% block body %}
+<div class="topbar">
+  <h4 class="m-0"><i class="bi bi-journal-bookmark-fill me-2 text-primary"></i>Recipe Management</h4>
+  <a class="btn btn-main btn-sm" href="{{ url_for('inventory') }}"><i class="bi bi-arrow-left me-1"></i>Dashboard</a>
+</div>
+
+<div class="card p-3 mt-1 noprint">
+  <h6><i class="bi bi-plus-circle"></i> Nai Recipe &mdash; dish ke andar kitne raw materials lage</h6>
+  <form method="post">
+    <div class="row g-2 mb-2">
+      <div class="col-md-3"><label class="form-label">Recipe / Dish name *</label><input class="form-control" name="name" required placeholder=" Beef Haleem (1 deg)"></div>
+      <div class="col-md-4"><label class="form-label">POS Product se link (optional)</label>
+        <select class="form-select" name="product_id"><option value="0">-</option>
+          {% for p in prods %}<option value="{{ p.id }}">{{ p.name }} &mdash; Rs {{ "{:,.0f}".format(p.sell_price) }}</option>{% endfor %}</select>
+        <small class="text-secondary">If linked, production adds to POS stock and food cost is calculated</small></div>
+      <div class="col-md-2"><label class="form-label">Output Qty</label><input class="form-control" type="number" step="any" name="outq" value="1"></div>
+      <div class="col-md-3"><label class="form-label">Output Unit</label>
+        <div class="input-group"><input class="form-control" name="ou" value="portion">
+        <span class="input-group-text">Sell Rs</span>
+        <input class="form-control" type="number" step="any" name="price" value="0"></div></div>
+    </div>
+    <div class="grnrow gh" style="padding:0;border-bottom:2px solid #eef2f7;margin-bottom:6px;">
+      <b>#</b><b>Raw Material</b><b class="text-secondary">Balance</b><b>Qty per {{ 'batch' }}</b><b class="text-secondary">Aam kharch</b><b class="text-secondary">Cost</b><b></b>
+    </div>
+    <div id="recrows"></div>
+    <div class="d-flex justify-content-between mt-3">
+      <div class="h5 m-0">Material Cost: <b id="ctotal" style="color:#0a7a46">Rs 0</b></div>
+      <button class="btn btn-main btn-lg"><i class="bi bi-save me-1"></i>Save Recipe</button>
+    </div>
+  </form>
+</div>
+
+<div class="card p-3 mt-3">
+  <h6><i class="bi bi-list-check"></i> Saved Recipes &mdash; complete cycle cost/GP</h6>
+  <div class="table-responsive">
+  <table class="table table-sm table-hover align-middle mb-0 gh">
+    <thead><tr><th>Recipe</th><th>Linked Product</th><th>Out</th><th>Materials</th>
+      <th class="text-end">Total Cost</th><th class="text-end">Cost/Portion</th><th class="text-end">Sell</th><th class="text-end">GP%</th><th></th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td><b>{{ r.name }}</b></td>
+        <td><small>{{ r.pname or "-" }}</small></td>
+        <td>{{ "{:g}".format(r.outq) }} {{ r.ou }}</td>
+        <td>{{ r.nln }}</td>
+        <td class="text-end">Rs {{ "{:,.0f}".format(r.cost) }}</td>
+        <td class="text-end"><b>Rs {{ "{:,.1f}".format(r.cpp) }}</b></td>
+        <td class="text-end">Rs {{ "{:,.0f}".format(r.price) }}</td>
+        <td class="text-end"><span class="gp {{ 'ok' if r.gp >= 55 else 'bad' }}">{{ "{:.0f}".format(r.gp) }}%</span></td>
+        <td class="text-end">
+          <a class="btn btn-sm btn-outline-primary" href="{{ url_for('inv_recipes_view', rid=r.id) }}"><i class="bi bi-eye"></i></a>
+          <a class="btn btn-sm btn-outline-danger" href="{{ url_for('inv_recipes_del', rid=r.id) }}">&#10005;</a>
+        </td>
+      </tr>
+    {% else %}<tr><td colspan="9" class="text-secondary">No recipes yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+
+<script>
+var IDATA = {};
+var BAL = {};
+var AVG = {};
+{% for it in opts['items'] %}IDATA[{{ it.id }}] = {n: {{ it.name|tojson }}, ru: {{ it.ru|tojson }}, rfac: {{ it.rfac }}};
+{% endfor %}
+{% for r in st %}BAL[{{ r.id }}] = "{{ '{:,.2f}'.format(r.bal) }} {{ r.pu }}";
+AVG[{{ r.id }}] = {{ r.avg|round(2) }};
+{% endfor %}
+function rowHTML(){
+  var opts = '<option value="0">-- select raw material --</option>';
+  for(var k in IDATA){ opts += '<option value="'+k+'">'+IDATA[k].n+' ('+IDATA[k].ru+')</option>'; }
+  return '<div class="grnrow"><b>-</b>'+
+    '<select name="rsel">'+opts+'</select>'+
+    '<div class="rbal qb">-</div>'+
+    '<input type="number" step="any" class="rqty" value="0">'+
+    '<div class="rbq qb">-</div>'+
+    '<div class="rcost qb">Rs 0</div>'+
+    '<button type="button" class="btn btn-sm btn-outline-danger" onclick="delRow(this)">&#10005;</button></div>';
+}
+function delRow(b){ b.closest('.grnrow').remove(); renderRows(); }
+function renderRows(){
+  var rows = document.querySelectorAll('#recrows .grnrow');
+  var tot = 0;
+  rows.forEach(function(r, i){
+    r.children[0].textContent = (i+1);
+    var sel = r.querySelector('select');
+    var iid = sel.value;
+    var qin = r.querySelector('.rqty');
+    qin.name = iid ? 'rq_'+iid : 'rq_skip';
+    r.querySelector('.rbal').textContent = iid ? (BAL[iid]||'-') : '-';
+    var q = parseFloat(qin.value)||0;
+    var bqm = iid && IDATA[iid] ? q*(IDATA[iid].rfac||1) : 0;
+    var val = bqm*(AVG[iid]||0);
+    tot += val;
+    r.querySelector('.rbq').textContent = iid ? bqm.toFixed(3)+' (base)' : '-';
+    r.querySelector('.rcost').textContent = 'Rs ' + Math.round(val);
+  });
+  document.getElementById('ctotal').textContent = 'Rs ' + Math.round(tot).toLocaleString();
+}
+function addRecRow(){ var d=document.createElement('div'); d.innerHTML = rowHTML(); document.getElementById('recrows').appendChild(d.firstChild); renderRows(); }
+document.addEventListener('input', function(e){ if(e.target.classList.contains('rqty')) renderRows(); });
+document.addEventListener('change', function(e){ if(e.target.name === 'rsel') renderRows(); });
+addRecRow(); addRecRow(); addRecRow(); addRecRow();
+</script>
+{% endblock %}

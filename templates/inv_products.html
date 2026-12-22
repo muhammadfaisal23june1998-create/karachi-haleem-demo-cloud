@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="topbar">
+  <h4 class="m-0"><i class="bi bi-box-seam me-2 text-primary"></i> Inventory</h4>
+  <button class="btn btn-main btn-sm" data-bs-toggle="modal" data-bs-target="#pModal" onclick="editItem(0)">
+    <i class="bi bi-plus-lg me-1"></i> New Product</button>
+</div>
+<form class="input-group mb-3" method="get">
+  <input class="form-control" name="q" value="{{ q }}" placeholder="Search (name / barcode)...">
+  <button class="btn btn-outline-primary"><i class="bi bi-search"></i></button>
+</form>
+<div class="card p-3 table-responsive">
+<table class="table table-hover align-middle mb-0">
+  <thead><tr><th>#</th><th>Barcode</th><th>Product</th><th>Category</th>
+    <th>Buy</th><th>Sell</th><th>Stock</th><th class="text-end">Actions</th></tr></thead>
+  <tbody>
+  {% for p in prods %}
+    <tr>
+      <td>{{ loop.index }}</td>
+      <td class="text-secondary">{{ p.barcode }}</td>
+      <td class="fw-bold">{{ p.name }}</td><td>{{ p.category }}</td>
+      <td>Rs {{ '%.0f'|format(p.buy_price) }}</td>
+      <td class="text-warning">Rs {{ '%.0f'|format(p.sell_price) }}</td>
+      <td class="{{ 'text-danger fw-bold' if p.stock <= p.low_stock }}">{{ p.stock }} {{ p.unit }}</td>
+      <td class="text-end">
+        <button class="btn btn-outline-light btn-sm py-0 px-2" data-bs-toggle="modal"
+          data-bs-target="#pModal" onclick='editItem({{ p | tojson }})'><i class="bi bi-pencil"></i></button>
+        <a class="btn btn-outline-danger btn-sm py-0 px-2" href="{{ url_for('product_del', pid=p.id) }}"
+           onclick="return confirm('Delete this product?')"><i class="bi bi-trash"></i></a>
+      </td>
+    </tr>
+  {% else %}<tr><td colspan="8" class="text-secondary">No products found.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+
+<!-- Product modal -->
+<div class="modal fade" id="pModal"><div class="modal-dialog"><div class="modal-content">
+  <form method="post" action="{{ url_for('product_save') }}">
+    <div class="modal-header"><h6 class="modal-title">Product Detail</h6>
+      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+      <input type="hidden" name="id" id="pid">
+      <div class="row g-2">
+        <div class="col-6"><label class="form-label small">Barcode</label><input class="form-control" name="barcode" id="pbar"></div>
+        <div class="col-6"><label class="form-label small">Category</label><input class="form-control" name="category" id="pcat"></div>
+        <div class="col-6"><label class="form-label small">Name</label><input class="form-control" name="name" id="pname" required></div>
+        <div class="col-6"><label class="form-label small">Unit</label>
+          <select class="form-select" name="unit" id="punit"><option>pcs</option><option>kg</option><option>ltr</option><option>groz</option></select></div>
+        <div class="col-6"><label class="form-label small">Buy Price</label><input class="form-control" name="buy_price" id="pbuy" type="number" step="any"></div>
+        <div class="col-6"><label class="form-label small">Sell Price</label><input class="form-control" name="sell_price" id="psell" type="number" step="any" required></div>
+        <div class="col-6"><label class="form-label small">Stock</label><input class="form-control" name="stock" id="pstock" type="number" step="any"></div>
+        <div class="col-6"><label class="form-label small">Low Stock @</label><input class="form-control" name="low_stock" id="plow" type="number" step="any" value="5"></div>
+      </div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-main">Save</button></div>
+  </form>
+</div></div></div>
+{% endblock %}
+{% block scripts %}
+<script>
+function editItem(p) {
+  const f = document.getElementById,
+        e = i => f(i);
+  e('pid').value    = typeof p === 'object' ? p.id : '';
+  e('pbar').value   = typeof p === 'object' ? (p.barcode || '') : '';
+  e('pname').value  = typeof p === 'object' ? p.name : '';
+  e('pcat').value   = typeof p === 'object' ? (p.category || '') : '';
+  e('punit').value  = typeof p === 'object' ? (p.unit || 'pcs') : 'pcs';
+  e('pbuy').value   = typeof p === 'object' ? p.buy_price : '';
+  e('psell').value  = typeof p === 'object' ? p.sell_price : '';
+  e('pstock').value = typeof p === 'object' ? p.stock : '';
+  e('plow').value   = typeof p === 'object' ? p.low_stock : 5;
+}
+</script>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block head %}
+<style>
+.kchip{display:inline-flex;align-items:center;gap:6px;border:2px solid #dfe6f0;background:#fff;border-radius:22px;padding:7px 18px;font-weight:800;font-size:.9rem;color:#33475c;text-decoration:none;transition:.15s;cursor:pointer;}
+.kchip:hover{border-color:#0a7a46;transform:translateY(-2px);}
+.kchip.on{background:#0d2244;color:#fff;border-color:#0d2244;}
+.gh th{font-size:.68rem;text-transform:uppercase;color:#6b7d92;letter-spacing:.5px;}
+</style>
+{% endblock %}
+{% block body %}
+<div class="topbar">
+  <h4 class="m-0"><i class="bi bi-file-earmark-spreadsheet me-2 text-primary"></i>Inventory Reports</h4>
+  <span class="d-flex gap-2 noprint">
+    <a class="btn btn-outline-primary btn-sm" href="{{ url_for('inv_reports_export', kind=kind, f=f, t=t, item=item, cat=cat, fmt='xls') }}"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+    <a class="btn btn-main btn-sm" href="{{ url_for('inv_reports_export', kind=kind, f=f, t=t, item=item, cat=cat, fmt='pdf') }}"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</a>
+  </span>
+</div>
+
+<div class="d-flex flex-wrap gap-2 mt-2 noprint">
+  {% for k in kinds %}
+  <a class="kchip {{ 'on' if k == kind }}" href="{{ url_for('inv_reports', kind=k, f=f, t=t, item=item, cat=cat) }}">{{ k }}</a>
+  {% endfor %}
+</div>
+
+<form method="get" class="card p-3 mt-3 noprint">
+  <input type="hidden" name="kind" value="{{ kind }}">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-2"><label class="form-label">From</label><input class="form-control" type="date" name="f" value="{{ f }}"></div>
+    <div class="col-md-2"><label class="form-label">To</label><input class="form-control" type="date" name="t" value="{{ t }}"></div>
+    <div class="col-md-3"><label class="form-label">Item</label>
+      <select class="form-select" name="item"><option value="0">All items</option>
+        {% for it in opts['items'] %}<option value="{{ it.id }}" {{ 'selected' if item == it.id }}>{{ it.name }}</option>{% endfor %}</select></div>
+    <div class="col-md-3"><label class="form-label">Category</label>
+      <select class="form-select" name="cat"><option value="0">All categories</option>
+        {% for cg in opts.cats %}<option value="{{ cg.id }}" {{ 'selected' if cat == cg.id }}>{{ cg.name }}</option>{% endfor %}</select></div>
+    <div class="col-md-2"><button class="btn btn-main w-100"><i class="bi bi-funnel me-1"></i>Run</button></div>
+  </div>
+</form>
+
+<div class="card p-3 mt-3">
+  <div class="h6 mb-2" style="font-weight:900;color:#0d2244;">{{ title }}</div>
+  <div class="table-responsive">
+  <table class="table table-sm table-striped table-hover mb-0">
+    <thead><tr class="gh">{% for h in hdr %}<th {% if loop.index > 3 %}class="text-end"{% endif %}>{{ h }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>{% for x in r %}<td {% if loop.index > 3 %}class="text-end"{% endif %}>{{ x }}</td>{% endfor %}</tr>
+    {% else %}<tr><td colspan="{{ hdr|length }}" class="text-secondary">No data for this filter.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

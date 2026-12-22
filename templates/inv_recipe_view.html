@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block head %}
+<style>.gh th{font-size:.7rem;text-transform:uppercase;color:#6b7d92;letter-spacing:.5px;}</style>
+{% endblock %}
+{% block body %}
+<div class="topbar">
+  <h4 class="m-0"><i class="bi bi-journal-bookmark-fill me-2 text-primary"></i>Recipe &mdash; {{ r.name }}</h4>
+  <a class="btn btn-main btn-sm" href="{{ url_for('inv_recipes') }}"><i class="bi bi-arrow-left me-1"></i>Recipes</a>
+</div>
+<div class="card p-3 mt-2">
+  <div class="row g-3 mb-2">
+    <div class="col-md-3"><b>Linked product:</b> {{ r.pname or "-" }}</div>
+    <div class="col-md-3"><b>Output:</b> {{ "{:g}".format(r.outq) }} {{ r.ou }}</div>
+    <div class="col-md-3"><b>Sell price:</b> Rs {{ "{:,.0f}".format(r.price) }}</div>
+    <div class="col-md-3"><b>Cost/portion:</b> Rs {{ "{:,.1f}".format((r.totcost or 0) / (r.outq or 1)) }}</div>
+  </div>
+  <div class="table-responsive">
+  <table class="table table-sm table-hover align-middle mb-0 gh">
+    <thead><tr><th>#</th><th>Raw Material</th><th>Qty (RU)</th><th>Base Qty</th><th class="text-end">Avg</th><th class="text-end">Cost</th></tr></thead>
+    <tbody>
+    {% for l in lines %}
+      <tr><td>{{ loop.index }}</td><td><b>{{ l.iname }}</b></td>
+      <td>{{ l.rqty }} {{ l.ru }}</td><td>{{ "{:,.3f}".format(l.bqty) }}</td>
+      <td class="text-end">{{ "{:,.2f}".format(l.avg) }}</td>
+      <td class="text-end"><b>Rs {{ "{:,.1f}".format(l.val) }}</b></td></tr>
+    {% else %}<tr><td colspan="6" class="text-secondary">No materials.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

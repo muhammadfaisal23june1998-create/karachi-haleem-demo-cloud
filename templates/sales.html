@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="topbar">
+  <h4 class="m-0"><i class="bi bi-receipt-cutoff me-2 text-primary"></i> Orders / Sales</h4>
+  <span class="badge bg-danger">{{ 'Admin - refund & delete both allowed' if session.role=='admin' else 'View only' }}</span>
+</div>
+<div class="card p-3 table-responsive">
+<table class="table table-hover align-middle" id="orders">
+  <thead><tr><th>#</th><th>Time</th><th>Type</th><th>Table/Waiter</th><th>Customer</th><th>Items (click)</th><th>Total</th><th>Method</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+  <tbody>
+  {% for s in sales %}
+    <tr {{ 'style="opacity:.5"' if s.refunded }}>
+      <td class="text-secondary">{{ s.id }}</td>
+      <td class="small">{{ s.ts }}</td>
+      <td><span class="badge bg-primary text-uppercase" style="font-size:.6rem">{{ s.order_type or 'takeaway' }}</span></td>
+      <td class="small">{{ ('Table %s' % s.table_no) if s.table_no else '' }} {{ s.waiter or '' }}</td>
+      <td class="small">{{ s.customer or '-' }}</td>
+      <td role="button" class="text-info" onclick="showItems({{ s.id }})"><i class="bi bi-eye"></i> Items</td>
+      <td class="fw-bold">Rs {{ '%.0f'|format(s.total) }}</td>
+      <td><span class="badge bg-secondary">{{ s.method }}</span></td>
+      <td>{{ '<span class="badge bg-danger">Refunded</span>' | safe if s.refunded else '<span class="badge bg-success">Paid</span>' | safe }}</td>
+      <td class="text-end">
+        {% if not s.refunded %}
+        <a class="btn btn-outline-warning btn-sm py-0 px-2 {{ 'd-none' if session.role!='admin' }}" href="{{ url_for('sale_refund', sid=s.id) }}" onclick="return confirm('Refund and return stock?')"><i class="bi bi-arrow-counterclockwise"></i></a>
+        {% endif %}
+        {% if session.role=='admin' %}
+        <a class="btn btn-outline-danger btn-sm py-0 px-2" href="{{ url_for('sale_del', sid=s.id) }}" onclick="return confirm('Delete order - this cannot be undone?')"><i class="bi bi-trash"></i></a>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<div class="modal fade" id="itModal"><div class="modal-dialog modal-lg"><div class="modal-content">
+  <div class="modal-header"><h6 class="modal-title">Bill No. <b id="bi"></b></h6>
+  <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body"><table class="table table-sm mb-0"><thead>
+    <tr><th>Item</th><th>Qty</th><th>Price</th><th>Amount</th></tr></thead>
+    <tbody id="itBody"></tbody></table></div>
+</div></div></div>
+{% endblock %}
+{% block scripts %}
+<script>
+function showItems(id) {
+  fetch("/sale_items/" + id).then(r => r.json()).then(list => {
+    document.getElementById("bi").textContent = "#" + id;
+    const b = document.getElementById("itBody");
+    b.innerHTML = list.map(x =>
+      `<tr><td>${x.name}</td><td>${x.qty}</td><td>${x.price}</td><td>${x.amt}</td></tr>`).join("");
+    new bootstrap.Modal("#itModal").show();
+  });
+}
+</script>
+{% endblock %}

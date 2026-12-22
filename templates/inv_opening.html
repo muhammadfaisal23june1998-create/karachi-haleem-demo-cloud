@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block head %}
+<style>
+.opt{border:2px solid #dfe6f0;border-radius:18px;background:#fff;padding:18px 20px;}
+.lock{background:repeating-linear-gradient(45deg,#eef7f1,#eef7f1 10px,#e5f2ea 10px,#e5f2ea 20px);}
+.step-big{font-size:1.05rem;}
+</style>
+{% endblock %}
+{% block body %}
+<div class="topbar">
+  <h4 class="m-0"><i class="bi bi-1-circle-fill me-2 text-primary"></i>Opening Data (One Time)</h4>
+  {% if posted %}<span class="badge bg-success">POSTED + LOCKED</span>{% endif %}
+  <a class="btn btn-main btn-sm" href="{{ url_for('inventory') }}"><i class="bi bi-arrow-left me-1"></i>Dashboard</a>
+</div>
+
+{% if posted %}
+<div class="alert alert-light mt-2"><b>Opening data is now locked.</b> Balances now move through GRN / Issue / Adjust / Wastage.
+  Total opening value is not in reports; it is included in the ledger sheet's "In Value".</div>
+{% else %}
+<div class="alert alert-light mt-2"><i class="bi bi-info-circle"></i> Enter opening <b>quantity (in base unit)</b> and <b>cost per unit</b> for each item.
+  <b>Save Draft</b> keeps values only; <b>POST</b> pushes this data into the ledger and <b>locks</b> it.</div>
+{% endif %}
+
+<form method="post">
+<div class="card p-3 mt-2 {{ 'lock' if posted }}">
+  <div class="table-responsive">
+  <table class="table table-hover align-middle mb-0">
+    <thead><tr><th>#</th><th>Code</th><th>Item</th><th>Unit (PU)</th>
+      <th style="width:170px">Opening Qty ({{ '' }} base)</th><th style="width:150px">Cost / Unit</th><th style="width:150px" class="text-end">Opening Value</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr{% if posted %} class="table-light"{% endif %}>
+      <td>{{ loop.index }}</td>
+      <td>{{ r.code }}</td>
+      <td><b>{{ r.name }}</b></td>
+      <td><span class="badge bg-secondary">{{ r.pu }}</span></td>
+      <td>{% if not posted %}<input class="form-control form-control-sm step-big" step="any" name="oq_{{ r.id }}" value="{{ r.opqty or 0 }}">
+          {% else %}{{ "{:,.2f}".format(r.opqty) }}{% endif %}</td>
+      <td>{% if not posted %}<input class="form-control form-control-sm step-big" step="any" name="oc_{{ r.id }}" value="{{ r.opcost or 0 }}">
+          {% else %}{{ "{:,.2f}".format(r.opcost) }}{% endif %}</td>
+      <td class="text-end"><b>Rs {{ "{:,.0f}".format(r.opqty * r.opcost) }}</b></td>
+    </tr>
+    {% else %}<tr><td colspan="7" class="text-secondary">Add items in <a href="{{ url_for('inv_items') }}">Raw Material</a> first.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% if not posted %}
+<div class="d-flex gap-2 mt-3">
+  <button class="btn btn-outline-primary btn-lg" type="submit" name="action" value="save"><i class="bi bi-save"></i> Save Draft</button>
+  <button class="btn btn-main btn-lg" type="submit" name="action" value="post" onclick="return confirm('Posting will LOCK the opening data. Confirm?')"><i class="bi bi-send-check"></i> POST &mdash; Final (Lock)</button>
+</div>
+{% endif %}
+</form>
+{% endblock %}

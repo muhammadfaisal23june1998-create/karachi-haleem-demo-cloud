@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="gblob b1"></div><div class="gblob b2"></div><div class="gblob b3"></div>
+<div class="topbar" style="position:relative;z-index:1;">
+  <h4 class="m-0"><i class="bi bi-speedometer2 me-2 text-primary"></i> Dashboard</h4>
+  <div class="d-flex gap-2 align-items-center">
+    <a class="btn btn-sm btn-outline-light" href="{{ url_for('owner') }}" target="_blank"><i class="bi bi-phone me-1"></i> Mobile view</a>
+    <span class="text-secondary small">{{ session.role }}</span>
+  </div>
+</div>
+
+<div class="glass p-3 mb-3 d-flex flex-wrap align-items-center justify-content-between" style="position:relative;z-index:1;">
+  <div>
+    <h5 class="m-0" style="font-weight:900;color:#0d2244;">Welcome back, {{ uname }} &#128075;</h5>
+    <small class="text-secondary" style="font-weight:600;">Today's full summary &mdash; {{ shop }}</small>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-main btn-sm" href="{{ url_for('inventory') }}"><i class="bi bi-box-seam me-1"></i> Inventory: Rs {{ '{:,.0f}'.format(inv_val) }}</a>
+    <span class="chip"><i class="bi bi-graph-up me-1 text-success"></i> Food Cost: {{ fc.pct|round(1) if fc.pct is defined else 0 }}%</span>
+  </div>
+</div>
+
+<!-- KPI tiles: full day summary -->
+<div class="row g-3" style="position:relative;z-index:1;">
+  {% set tiles = [
+    ('k1','bi-bag-check','c1','Total Orders', kb.orders, o_pct, ''),
+    ('k2','bi-currency-dollar','c2','Gross Sales', 'Rs ' ~ '{:,.0f}'.format(gross), s_pct, ''),
+    ('k3','bi-percent','c3','Total Tax (est.)', 'Rs ' ~ '{:,.0f}'.format(tax_est), none, 'from cash/card rates'),
+    ('k4','bi-tag','c4','Discounts', 'Rs ' ~ '{:,.0f}'.format(kb.disc), none, ''),
+    ('k5','bi-gift','c5','FOC Amount', 'Rs ' ~ '{:,.0f}'.format(kfoc.amt), none, ''),
+    ('k6','bi-arrow-counterclockwise','c6','Returns', 'Rs ' ~ '{:,.0f}'.format(kret.amt) ~ ' (' ~ kret.n ~ ')', none, ''),
+    ('k7','bi-truck','c3','Delivery Orders', kdel.n, none, ''),
+    ('k8','bi-graph-up-arrow','c2','Net Sales', 'Rs ' ~ '{:,.0f}'.format(kb.net), n_pct, 'after discount')
+  ] %}
+  {% for k, ic, cl, lab, val, pct, note in tiles %}
+  {% if k in K %}
+  <div class="col-md-3 col-6"><div class="glass gkpi h-100 d-flex align-items-center gap-3">
+    <div class="gic {{ cl }}"><i class="bi {{ ic }}"></i></div>
+    <div class="flex-grow-1"><div class="glab">{{ lab }}</div><div class="gval">{{ val }}</div>
+      {% if note %}<small class="text-secondary" style="font-weight:600;">{{ note }}</small>{% endif %}</div>
+    {% if pct is not none %}
+      <span class="badge {{ 'bg-success-subtle text-success' if pct >= 0 else 'bg-danger-subtle text-danger' }} align-self-start">
+        {{ '+' if pct >= 0 else '' }}{{ pct }}%</span>
+    {% endif %}
+  </div></div>
+  {% endif %}
+  {% endfor %}
+</div>
+
+<div class="row g-3 mt-1" style="position:relative;z-index:1;">
+  <div class="col-md-8"><div class="glass p-3 h-100">
+    <h6><i class="bi bi-calendar-week me-2 text-primary"></i> 7-Day Sales &amp; Profit</h6>
+    <canvas id="chart7" height="115"></canvas>
+  </div></div>
+  <div class="col-md-4"><div class="glass p-3 h-100">
+    <h6><i class="bi bi-calculator me-2 text-primary"></i> Average Order Value</h6>
+    <div class="text-center py-2">
+      <div style="font-size:2.2rem;font-weight:900;color:#0d2244;">Rs {{ '{:,.0f}'.format(aov) }}</div>
+      <small class="text-secondary" style="font-weight:700;">{{ kb.orders }} orders today</small>
+    </div>
+    <table class="table table-sm mt-2 mb-0">
+      <thead><tr><th>Type</th><th>Orders</th><th class="text-end">Avg Order</th></tr></thead>
+      <tbody>
+      {% for t in kty %}
+        <tr><td style="font-weight:700;color:#33475c;">{{ t.ot|upper }}</td><td>{{ t.n }}</td>
+        <td class="text-end fw-bold">Rs {{ '{:,.0f}'.format(t.amt / (t.n or 1)) }}</td></tr>
+      {% else %}<tr><td colspan="3" class="text-secondary">No orders yet.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div></div>
+</div>
+
+<div class="row g-3 mt-1" style="position:relative;z-index:1;">
+  <div class="col-md-4"><div class="glass p-3 h-100 text-center">
+    <h6><i class="bi bi-globe me-2 text-primary"></i> Order Sources</h6>
+    {% set cn = kchan|map(attribute='n')|sum or 1 %}
+    {% set cols = ['#4f9dff','#34d399','#ffd66b','#ff8fa3','#b388ff','#66e0ff'] %}
+    {%- set ns = namespace(a=0) -%}{%- set segs = [] -%}
+    {% for o in kchan %}{% set pct = o.n / cn * 100 %}{% if segs.append((pct, cols[loop.index0 % 6], o.ch)) %}{% endif %}{% endfor %}
+    {%- set grad = namespace(s='') -%}{% set ns.a = 0 %}
+    {% for pct, col, name in segs %}
+      {% set grad.s = grad.s ~ col ~ ' ' ~ ns.a ~ '% ' ~ (ns.a + pct) ~ '%' ~ (',' if not loop.last else '') %}
+      {% set ns.a = ns.a + pct %}
+    {% endfor %}
+    <div class="donut" data-label="{{ cn }} orders" style="background:conic-gradient({% if grad.s %}{{ grad.s }}{% else %}#d8e1ec 0% 100%{% endif %});"></div>
+    <div class="d-flex flex-wrap justify-content-center gap-3 mt-3">
+      {% for o in kchan %}<span class="small" style="font-weight:700;color:#33475c;">
+        <i style="display:inline-block;width:11px;height:11px;border-radius:3px;background:{{ cols[loop.index0 % 6] }};"></i>
+        {{ o.ch }} &mdash; {{ o.n }} <small class="text-secondary">(Rs {{ '{:,.0f}'.format(o.amt) }})</small></span>{% endfor %}
+      {% if not kchan %}<span class="text-secondary">No orders yet today.</span>{% endif %}
+    </div>
+  </div></div>
+  <div class="col-md-8"><div class="glass p-3 h-100">
+    <h6><i class="bi bi-bar-chart-line me-2 text-primary"></i> Order Types &mdash; bills vs avg order value</h6>
+    <canvas id="chartOT" height="140"></canvas>
+  </div></div>
+</div>
+
+<div class="row g-3 mt-1" style="position:relative;z-index:1;">
+  <div class="col-md-7"><div class="glass p-3 h-100">
+    <h6><i class="bi bi-clock-history me-2 text-primary"></i> Hourly Sales (today's rush)</h6>
+    <canvas id="chartH" height="130"></canvas>
+  </div></div>
+  <div class="col-md-5"><div class="glass p-3 h-100 text-center">
+    <h6><i class="bi bi-credit-card-2-front me-2 text-primary"></i> Payment Split</h6>
+    <canvas id="chartPay" height="160"></canvas>
+  </div></div>
+</div>
+
+<div class="row g-3 mt-1" style="position:relative;z-index:1;">
+  <div class="col-md-6"><div class="glass p-3 h-100">
+    <h6><i class="bi bi-shop-window me-2 text-primary"></i> Counter-wise Sales (today)</h6>
+    {% for t in kctr %}
+      <div class="mb-2">
+        <div class="d-flex justify-content-between small" style="font-weight:700;color:#33475c;">
+          <span>{{ t.cname }}</span>
+          <span><span class="text-success">Rs {{ '{:,.0f}'.format(t.amt) }}</span>
+          <span class="text-secondary">&middot; {{ t.n }} bills</span></span>
+        </div>
+        <div class="gbar"><i style="width:{{ (t.amt / (kctr[0].amt or 1) * 100)|round|int }}%;background:linear-gradient(90deg,#b388ff,#7c4dff);"></i></div>
+      </div>
+    {% else %}<p class="text-secondary m-0 py-3">No counter sales yet.</p>{% endfor %}
+  </div></div>
+  <div class="col-md-6"><div class="glass p-3 h-100">
+    <h6><i class="bi bi-trophy me-2 text-warning"></i> Top Products (30 days)</h6>
+    {% for t in prod30[:7] %}
+      <div class="mb-2">
+        <div class="d-flex justify-content-between small" style="font-weight:700;color:#33475c;">
+          <span>{{ t.name }}</span>
+          <span><span class="text-success">Rs {{ '{:,.0f}'.format(t.amt) }}</span>
+          <span class="text-secondary">&middot; {{ '{:,.0f}'.format(t.q) }} qty</span></span>
+        </div>
+        <div class="gbar"><i style="width:{{ (t.amt / (prod30[0].amt or 1) * 100)|round|int }}%;background:linear-gradient(90deg,#4f9dff,#66e0ff);"></i></div>
+      </div>
+    {% else %}<p class="text-secondary m-0 py-3">No sales record yet.</p>{% endfor %}
+  </div></div>
+</div>
+
+<div class="row g-3 mt-1" style="position:relative;z-index:1;">
+  <div class="col-lg-5"><div class="glass p-3 h-100">
+    <h6><i class="bi bi-person-hearts me-2 text-danger"></i> Top Customers</h6>
+    {% for t in cust %}
+      <div class="d-flex justify-content-between py-2 border-bottom">
+        <span style="font-weight:700;color:#33475c;">{{ t.who }} <small class="text-secondary">({{ t.n }} bills)</small></span>
+        <span class="text-success fw-bold">Rs {{ '{:,.0f}'.format(t.amt) }}</span>
+      </div>
+    {% else %}<p class="text-secondary m-0 py-3">No customer records.</p>{% endfor %}
+  </div></div>
+  <div class="col-lg-7"><div class="glass p-3 h-100">
+    <h6><i class="bi bi-exclamation-triangle me-2 text-danger"></i> Low Stock</h6>
+    <div class="d-flex flex-wrap gap-2">
+      {% for l in low[:6] %}<span class="chip" style="padding:.3em .8em;font-size:.8rem;">
+        <i class="bi bi-box me-1 text-danger"></i>{{ l.name }} &mdash; {{ l.stock }} {{ l.unit }}</span>
+      {% else %}<span class="text-secondary small">All stock healthy.</span>{% endfor %}
+    </div>
+    {% if low_inv %}
+    <div class="mt-2 d-flex flex-wrap gap-2">
+      {% for l in low_inv %}<span class="chip" style="padding:.3em .8em;font-size:.8rem;border-color:#f0b9b5;color:#b94440;">
+        Raw: {{ l.name }} ({{ '{:,.1f}'.format(l.bal) }} {{ l.pu }})</span>{% endfor %}
+    </div>
+    {% endif %}
+  </div></div>
+</div>
+
+<div class="glass p-3 mt-3" style="position:relative;z-index:1;">
+  <div class="row g-3 align-items-center">
+    <div class="col-md-6">
+      <h6 class="mb-1"><i class="bi bi-wallet2 me-2 text-success"></i> Cash in Hand (today's cash sales)</h6>
+      <h2 class="m-0" style="color:#0a7a46;font-weight:900;">Rs {{ '{:,.0f}'.format(cash) }}</h2>
+      <small class="text-secondary" style="font-weight:600;">Cash included in the drawer, from today's sales</small>
+    </div>
+    <div class="col-md-3 text-center">
+      <div class="glab">Expenses Today</div>
+      <div style="font-size:1.6rem;font-weight:900;color:#b3261e;">Rs {{ '{:,.0f}'.format(exp) }}</div>
+    </div>
+    <div class="col-md-3 text-center">
+      <div class="glab">Today's Profit</div>
+      <div style="font-size:1.6rem;font-weight:900;color:#0a7a46;">Rs {{ '{:,.0f}'.format(s1.profit) }}</div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const d7 = {{ s7 | tojson }};
+const kty = {{ kty | tojson }};
+const khour = {{ khour | tojson }};
+const kpay = {{ kpay | tojson }};
+const AX = {x:{ticks:{color:'#5b748e'},grid:{color:'rgba(13,34,68,.06)'}},
+            y:{ticks:{color:'#5b748e'},grid:{color:'rgba(13,34,68,.06)'}}};
+const LG = {labels:{color:'#5b748e', font:{weight:'700'}}};
+
+new Chart(document.getElementById('chart7'), {
+  type: 'line',
+  data: {labels: d7.map(x=>x.day), datasets:[
+    {label:'Sales', data:d7.map(x=>x.t), tension:.35, borderWidth:3, borderColor:'#2b6cf0', fill:true,
+     backgroundColor:'rgba(79,157,255,.18)', pointRadius:4},
+    {label:'Profit', data:d7.map(x=>x.p), tension:.35, borderWidth:3, borderColor:'#0fa87a'}]},
+  options:{plugins:{legend:LG}, scales:AX}
+});
+
+new Chart(document.getElementById('chartOT'), {
+  data: {labels: kty.map(x=>(x.ot||'-').toUpperCase()), datasets:[
+    {type:'bar', label:'Orders', data:kty.map(x=>x.n), borderRadius:10,
+     backgroundColor:['rgba(124,77,255,.75)','rgba(15,168,122,.75)','rgba(255,214,107,.8)','rgba(255,143,163,.75)'], yAxisID:'y'},
+    {type:'line', label:'Avg Order Rs', data:kty.map(x=>Math.round(x.amt/(x.n||1))), tension:.35,
+     borderWidth:3, borderColor:'#7c4dff', pointRadius:4, yAxisID:'y1'}]},
+  options:{plugins:{legend:LG}, scales:{x:{ticks:{color:'#5b748e'},grid:{display:false}},
+    y:{position:'left',ticks:{color:'#5b748e'},grid:{color:'rgba(13,34,68,.06)'}},
+    y1:{position:'right',ticks:{color:'#7c4dff'},grid:{display:false}}}}
+});
+
+new Chart(document.getElementById('chartH'), {
+  type:'bar',
+  data:{labels:khour.map(x=>x.h+':00'), datasets:[
+    {label:'Sales Rs', data:khour.map(x=>x.amt), borderRadius:8,
+     backgroundColor:'rgba(43,108,240,.65)', borderColor:'#2b6cf0', borderWidth:1.5}]},
+  options:{plugins:{legend:LG}, scales:AX}
+});
+
+new Chart(document.getElementById('chartPay'), {
+  type:'doughnut',
+  data:{labels:kpay.map(x=>(x.method||'-').toUpperCase()), datasets:[
+    {data:kpay.map(x=>x.amt),
+     backgroundColor:['rgba(15,168,122,.8)','rgba(79,157,255,.8)','rgba(255,214,107,.85)','rgba(255,143,163,.8)','rgba(124,77,255,.75)'],
+     borderWidth:2, borderColor:'#fff'}]},
+  options:{plugins:{legend:{...LG, position:'bottom'}, tooltip:{callbacks:{label:(t)=>t.label+': Rs '+t.parsed.toLocaleString()}}}, cutout:'58%'}
+});
+</script>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="topbar">
+  <h4 class="m-0"><i class="bi bi-shield-lock me-2 text-danger"></i> Audit Log</h4>
+  <form class="d-flex gap-2" method="get">
+    <input class="form-control form-control-sm" name="q" value="{{ q }}" placeholder="Search user / action / detail...">
+    <button class="btn btn-main btn-sm"><i class="bi bi-search"></i></button>
+  </form>
+</div>
+
+<div class="card p-3">
+  <table class="table table-sm table-hover align-middle mb-0">
+    <thead><tr><th>When</th><th>User</th><th>Action</th><th>Detail</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td class="text-secondary" style="white-space:nowrap">{{ r.ts[:19] }}</td>
+        <td><b>{{ r.uname }}</b></td>
+        <td><span class="badge {{ 'bg-success' if r.action == 'sale' else 'bg-secondary' }}">{{ r.action }}</span></td>
+        <td class="text-secondary">{{ r.detail }}</td>
+      </tr>
+    {% else %}<tr><td colspan="4" class="text-secondary text-center py-3">No records yet{% if q %} for "{{ q }}"{% endif %}.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

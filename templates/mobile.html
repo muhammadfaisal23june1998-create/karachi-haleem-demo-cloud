@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1f3d">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/static/manifest.json">
+<title>{{ shop }} — Mobile</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{font-size:100%}
+body{font-family:'Segoe UI',system-ui,sans-serif;color:#eaf3ff;min-height:100vh;
+  background:linear-gradient(160deg,#071528,#0d2b52);padding-bottom:76px}
+.card{background:rgba(255,255,255,.075);border:1px solid rgba(255,255,255,.16);
+  border-radius:16px;margin-bottom:10px}
+.hd{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;
+  gap:8px;padding:12px 14px;background:#0a1f3d;border-bottom:1px solid rgba(255,255,255,.12)}
+.hd h1{font-size:1rem;font-weight:800;letter-spacing:.3px;line-height:1.2}
+.hd .sub{font-size:.66rem;color:#9db8d9;font-weight:600}
+.hd .by{font-size:.58rem;color:#66e0ff;font-weight:800;letter-spacing:.5px}
+.fsbtns{display:flex;gap:4px;margin-top:2px}
+.fsbtns button{width:30px;height:26px;border-radius:8px;border:1px solid rgba(255,255,255,.25);
+  background:rgba(255,255,255,.1);color:#fff;font-weight:900}
+.hd .lo{padding:8px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);
+  background:rgba(255,255,255,.08);color:#fff;font-size:.7rem;font-weight:800;text-decoration:none}
+.tabs{position:fixed;bottom:0;left:0;right:0;z-index:30;display:flex;
+  background:#081b35;border-top:1px solid rgba(255,255,255,.14);
+  padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+.tabs button{flex:1;background:none;border:none;color:#8fa8c8;font-size:.68rem;font-weight:800;
+  display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 0}
+.tabs button .ic{font-size:1.3rem;line-height:1}
+.tabs button.on{color:#fff}
+.wrap{padding:12px}
+.sect{display:none}
+.sect.on{display:block}
+h2.st{font-size:.8rem;font-weight:800;color:#9db8d9;margin:14px 2px 8px;letter-spacing:.4px;text-transform:uppercase}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{padding:14px}
+.tile .lab{font-size:.64rem;color:#9db8d9;font-weight:800;letter-spacing:.4px}
+.tile .val{font-size:1.5rem;font-weight:900;margin-top:4px}
+.tile .ic{font-size:1.25rem;float:right;opacity:.9}
+.tile.g .val{color:#34d399}.tile.b .val{color:#66e0ff}.tile.o .val{color:#ffd66b}.tile.r .val{color:#ff8fa3}
+.bars{display:flex;align-items:flex-end;gap:8px;height:110px;padding:12px}
+.bars .b{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%}
+.bars .b i{width:72%;border-radius:8px 8px 3px 3px;background:#4f9dff;min-height:4px}
+.bars .b small{font-size:.56rem;color:#9db8d9}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px;
+  border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);margin-bottom:8px}
+.row .t{font-weight:700;font-size:.88rem}
+.row .s{font-size:.66rem;color:#9db8d9;font-weight:600}
+.row .v{font-weight:900;font-size:.95rem;white-space:nowrap}
+.v.g{color:#34d399}.v.r{color:#ff8fa3}.v.b{color:#66e0ff}.v.o{color:#ffd66b}
+.chip{display:inline-block;padding:.32em .8em;border-radius:20px;font-size:.7rem;font-weight:800;
+  background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16);margin:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:none;border-radius:12px;
+  padding:12px 18px;font-weight:800;font-size:.85rem;color:#fff;cursor:pointer;text-decoration:none}
+.btn.main{background:linear-gradient(135deg,#2b6cf0,#0fa87a)}
+.btn.gray{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2)}
+.btn.sm{padding:8px 12px;font-size:.72rem}
+.btn.w{width:100%}
+.rlist .row{cursor:pointer}
+.tblwrap{max-height:320px;overflow:auto;margin-top:8px;display:none}
+table{width:100%;border-collapse:collapse;font-size:.8rem}
+th{position:sticky;top:0;background:#0a1f3d;color:#9db8d9;font-weight:800;
+  padding:8px 10px;text-align:left;font-size:.68rem}
+td{padding:9px 10px;border-bottom:1px solid rgba(255,255,255,.08);font-weight:600}
+td.num{text-align:right;font-weight:800;color:#66e0ff}
+.modal{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;
+  background:rgba(2,8,20,.75);padding:20px}
+.modal.on{display:flex}
+.modal .box{width:100%;max-width:420px;padding:20px;text-align:center}
+.big{font-size:1.35rem;font-weight:900;color:#34d399}
+.mut{color:#9db8d9;font-size:.72rem}
+.center{text-align:center}
+</style>
+</head>
+<body>
+<div class="hd">
+  <div>
+    <h1>{{ shop }}</h1>
+    <div class="sub">{{ uname }} &middot; <span class="by">NEXORA</span></div>
+    <div class="fsbtns" title="Text size">
+      <button onclick="fs(-1)">A&minus;</button><button onclick="fs(1)">A+</button>
+    </div>
+  </div>
+  <a class="lo" href="/logout">Logout</a>
+</div>
+
+<div class="wrap">
+  <!-- ============ HOME ============ -->
+  <div class="sect on" id="s-home">
+    <div class="tiles">
+      <div class="card tile g"><div class="ic">&#128176;</div><div class="lab">TODAY SALES</div><div class="val" id="t-sales">-</div></div>
+      <div class="card tile o"><div class="ic">&#128200;</div><div class="lab">TODAY PROFIT</div><div class="val" id="t-profit">-</div></div>
+      <div class="card tile b"><div class="ic">&#129534;</div><div class="lab">BILLS</div><div class="val" id="t-bills">-</div></div>
+      <div class="card tile r"><div class="ic">&#9888;</div><div class="lab">LOW STOCK</div><div class="val" id="t-low">-</div></div>
+    </div>
+
+    <h2 class="st">Last 7 Days</h2>
+    <div class="card bars" id="d7"></div>
+
+    <h2 class="st">This Month</h2>
+    <div class="row"><span class="t">Month Sales <span class="s" id="m-bills"></span></span><span class="v b" id="m-sales">-</span></div>
+    <div class="row"><span class="t">Month Net Profit <span class="s">(after COGS, expenses, salaries)</span></span><span class="v g" id="m-net">-</span></div>
+    <div class="row"><span class="t">Khata Total Due</span><span class="v r" id="m-due">-</span></div>
+
+    <h2 class="st">Top Products (30 days)</h2>
+    <div id="top"></div>
+
+    <h2 class="st">Low Stock Alert</h2>
+    <div id="lowl"></div>
+
+    <h2 class="st">Today Payment Split</h2>
+    <div id="kpay" style="padding:0 2px"></div>
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <a class="btn gray w sm" href="/m/pdf/pnl" target="_blank">&#128196; P&L PDF</a>
+      <a class="btn gray w sm" href="/m/pdf/top30" target="_blank">&#128196; Top 30 PDF</a>
+    </div>
+    <p class="center mut" style="margin-top:14px">Auto refresh 2 min &middot; Software by NEXORA TECHNOLOGIES</p>
+  </div>
+
+  <!-- ============ REPORTS ============ -->
+  <div class="sect" id="s-rep">
+    <div class="rlist">
+      <div class="row" onclick="openRep('pnl')"><span class="t">&#128202; P &amp; L (this month)</span><span class="v b">&#8250;</span></div>
+      <div class="row" onclick="openRep('sales7')"><span class="t">&#128469; Sales - Last 7 Days</span><span class="v b">&#8250;</span></div>
+      <div class="row" onclick="openRep('top30')"><span class="t">&#127942; Top Products (30 days)</span><span class="v b">&#8250;</span></div>
+      <div class="row" onclick="openRep('exp30')"><span class="t">&#128186; Expenses (30 days)</span><span class="v b">&#8250;</span></div>
+      <div class="row" onclick="openRep('wast30')"><span class="t">&#9855; Wastage by Category (30 days)</span><span class="v b">&#8250;</span></div>
+      <div class="row" onclick="openRep('stock')"><span class="t">&#128230; Stock - All Products</span><span class="v b">&#8250;</span></div>
+      <div class="row" onclick="openRep('lowstock')"><span class="t">&#9888; Low Stock Items</span><span class="v b">&#8250;</span></div>
+    </div>
+    <div class="card report" id="repview" style="display:none;padding:14px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <b id="rep-title" style="font-size:.85rem"></b>
+        <button class="btn gray sm" onclick="closeRep()">&#10060;</button>
+      </div>
+      <div class="tblwrap" style="display:block">
+        <table><thead id="rep-head"></thead><tbody id="rep-body"></tbody></table>
+      </div>
+      <a class="btn main w sm" id="rep-pdf" href="#" target="_blank" style="margin-top:10px">&#128438; Save as PDF</a>
+      <p class="center mut" style="margin-top:8px">PDF button par printer dialog khulta hai - "Save as PDF" chunein.</p>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="card box">
+    <div id="m-ic" style="font-size:2.4rem">&#9989;</div>
+    <div class="big" id="m-big">OK</div>
+    <div class="mut" id="m-sub" style="margin-top:6px"></div>
+    <button class="btn main w" style="margin-top:14px" onclick="document.getElementById('modal').classList.remove('on')">OK</button>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="on" onclick="tab('home',this)"><span class="ic">&#127968;</span>Home</button>
+  <button onclick="tab('rep',this)"><span class="ic">&#128202;</span>Reports</button>
+</div>
+
+<script>
+const R = n => 'Rs ' + Math.round(n).toLocaleString('en');
+function tab(id, btn) {
+  document.querySelectorAll('.sect').forEach(s => s.classList.remove('on'));
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('on'));
+  document.getElementById('s-' + id).classList.add('on');
+  btn.classList.add('on');
+}
+function show(icon, big, sub) {
+  document.getElementById('m-ic').innerHTML = icon;
+  document.getElementById('m-big').textContent = big;
+  document.getElementById('m-sub').textContent = sub;
+  document.getElementById('modal').classList.add('on');
+}
+/* text size: chhoti/bari screen dono ke liye */
+function fs(d) {
+  let v = parseInt(localStorage.getItem('mfs') || '100', 10) + d * 10;
+  v = Math.min(Math.max(v, 80), 150);
+  localStorage.setItem('mfs', v);
+  document.documentElement.style.fontSize = v + '%';
+}
+try { document.documentElement.style.fontSize = (localStorage.getItem('mfs') || '100') + '%'; } catch (e) {}
+
+async function loadHome() {
+  try {
+    const r = await fetch('/m/api/data'); const d = await r.json();
+    document.getElementById('t-sales').textContent = R(d.today.sales);
+    document.getElementById('t-profit').textContent = R(d.today.profit);
+    document.getElementById('t-bills').textContent = d.today.bills;
+    document.getElementById('t-low').textContent = d.low.length;
+    document.getElementById('m-sales').textContent = R(d.month.sales);
+    document.getElementById('m-bills').textContent = '(' + d.month.bills + ' bills)';
+    document.getElementById('m-net').textContent = R(d.month.net);
+    document.getElementById('m-due').textContent = R(d.khata_due);
+    const mx = Math.max(...d.d7.map(x => x.t), 1);
+    document.getElementById('d7').innerHTML = d.d7.map(x =>
+      `<div class="b"><i style="height:${Math.max(x.t/mx*86,4)}%"></i><small>${x.d.slice(5)}</small></div>`).join('')
+      || '<span class="mut">No sales yet.</span>';
+    document.getElementById('top').innerHTML = d.top.map(t =>
+      `<div class="row"><span class="t">${t.n}<br><span class="s">${t.q} qty</span></span><span class="v g">${R(t.a)}</span></div>`).join('')
+      || '<div class="row"><span class="s">No sales in 30 days.</span></div>';
+    document.getElementById('lowl').innerHTML = d.low.map(l =>
+      `<div class="row"><span class="t">${l.name}</span><span class="v r">${l.stock} ${l.unit}</span></div>`).join('')
+      || '<div class="row"><span class="s">All stock healthy.</span></div>';
+    document.getElementById('kpay').innerHTML = d.kpay.map(k =>
+      `<span class="chip">${(k.method || '-').toUpperCase()} &middot; ${R(k.amt)} (${k.n})</span>`).join('')
+      || '<span class="mut">No payments today.</span>';
+  } catch (e) { show('&#9888;', 'Load failed', String(e).slice(0, 80)); }
+}
+
+async function openRep(kind) {
+  try {
+    const r = await fetch('/m/api/reports/' + kind); const d = await r.json();
+    document.getElementById('rep-title').textContent = d.title + ' (' + (d.sub || '-') + ')';
+    document.getElementById('rep-head').innerHTML =
+      '<tr>' + d.headers.map(h => `<th>${h}</th>`).join('') + '</tr>';
+    document.getElementById('rep-body').innerHTML = d.rows.map(row =>
+      '<tr>' + row.map((c, i) =>
+        `<td class="${i > 0 ? 'num' : ''}">${(c === null || c === undefined) ? '-' : c}</td>`).join('') + '</tr>').join('')
+      || '<tr><td colspan="9" class="mut">No data.</td></tr>';
+    document.getElementById('rep-pdf').href = '/m/pdf/' + kind;
+    document.getElementById('repview').style.display = 'block';
+    document.getElementById('repview').scrollIntoView({behavior: 'smooth'});
+  } catch (e) { show('&#9888;', 'Report failed', String(e).slice(0, 80)); }
+}
+function closeRep() { document.getElementById('repview').style.display = 'none'; }
+
+loadHome();
+setInterval(loadHome, 120000);
+</script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="topbar">
+  <h4 class="m-0"><i class="bi bi-graph-up-arrow me-2 text-danger"></i> P &amp; L Report</h4>
+  <form class="d-flex gap-2 align-items-center" method="get">
+    <input class="form-control form-control-sm" type="month" name="month" value="{{ month }}">
+    <button class="btn btn-main btn-sm"><i class="bi bi-funnel me-1"></i> Show</button>
+  </form>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card p-3">
+      <h6><i class="bi bi-calculator me-2 text-danger"></i> Summary — {{ month }}</h6>
+      <table class="table table-hover align-middle mb-2" style="color:#333;">
+        <tbody>
+          <tr><td>Gross Revenue ({{ nbills }} bills)</td><td class="text-end fw-bold">Rs {{ '%.0f'|format(rev) }}</td></tr>
+          <tr class="text-secondary"><td class="ps-4">Discounts given</td><td class="text-end">&minus; Rs {{ '%.0f'|format(dsc) }}</td></tr>
+          <tr><td>Cost of Goods Sold (COGS)</td><td class="text-end fw-bold">&minus; Rs {{ '%.0f'|format(cogs) }}</td></tr>
+          <tr class="table-light"><td><b>Gross Profit</b></td><td class="text-end fw-bold text-success">Rs {{ '%.0f'|format(gross) }}</td></tr>
+          <tr><td>Expenses</td><td class="text-end fw-bold">&minus; Rs {{ '%.0f'|format(exp) }}</td></tr>
+          <tr><td>Salaries paid (paid runs only)</td><td class="text-end fw-bold">&minus; Rs {{ '%.0f'|format(pay) }}</td></tr>
+          <tr class="{% if net >= 0 %}table-success{% else %}table-danger{% endif %}">
+            <td class="fs-5"><b>NET PROFIT</b></td>
+            <td class="text-end fs-5 fw-bold {% if net >= 0 %}text-success{% else %}text-danger{% endif %}">Rs {{ '%.0f'|format(net) }}</td></tr>
+        </tbody>
+      </table>
+      <p class="small text-secondary mb-0">COGS = qty &times; buy price of every sold item. Cash salary is counted only when the run is marked PAID.</p>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card p-3 h-100">
+      <h6><i class="bi bi-list-ul me-2 text-danger"></i> Top Expenses — {{ month }}</h6>
+      <table class="table table-sm table-hover mb-0">
+        <thead><tr><th>Title</th><th class="text-end">Amount</th></tr></thead>
+        <tbody>
+        {% for e in top_e %}
+          <tr><td>{{ e.title }}</td><td class="text-end fw-bold">Rs {{ '%.0f'|format(e.amt) }}</td></tr>
+        {% else %}<tr><td colspan="2" class="text-secondary">No expenses this month.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

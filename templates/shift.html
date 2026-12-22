@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block head %}<style>
+.gatebox{position:relative;overflow:hidden;}
+.gatebox:after{content:"";position:absolute;inset:0;pointer-events:none;
+ background:radial-gradient(300px 160px at 80% 0%, var(--nx-glow), transparent 70%);opacity:.6;}
+.bigstat{font-size:.95rem;font-weight:800;letter-spacing:1px;}
+.shiftwarn{background:linear-gradient(90deg,#e53935,#c62828);color:#fff;font-weight:800;
+ border-radius:14px;padding:.7rem 1rem;display:flex;align-items:center;gap:.8rem;}
+.cstart-btn{font-size:1.05rem;letter-spacing:1px;}
+</style>{% endblock %}
+{% block body %}
+<div class="topbar">
+  <h4 class="m-0"><i class="bi bi-shuffle me-2 text-primary"></i> Shift / Counter</h4>
+  <div class="d-flex gap-2 align-items-center">
+    {% if session.get('cname') %}<span class="badge bg-primary p-2 bigstat"><i class="bi bi-shop-window me-1"></i>{{ session['cname'] }}</span>{% endif %}
+    <span class="badge {{ 'bg-success' if cur else 'bg-danger' }} p-2 bigstat">
+      {{ 'SHIFT OPEN' if cur else 'SHIFT CLOSED' }}</span>
+  </div>
+</div>
+{% if not cur %}
+<div class="shiftwarn mb-3 noprint">
+  <i class="bi bi-lock-fill fs-4"></i>
+  <div>Nothing runs without an open shift &mdash; POS, Recall and Reports are all blocked.<br>
+  <small style="font-weight:600;opacity:.9">Press START COUNTER &mdash; pick your counter and opening cash.</small></div>
+</div>
+{% endif %}
+{% with msgs = get_flashed_messages(with_categories=true) %}
+  {% for cat, m in msgs %}
+  <div class="alert alert-{{ cat }} mt-2">{{ m }}</div>
+  {% endfor %}
+{% endwith %}
+<div class="row g-3">
+  <div class="col-md-6"><div class="card p-4 text-center h-100 gatebox">
+    <h6>Counter status</h6>
+    {% if cur %}
+      <span class="badge bg-success p-2 mb-3">SHIFT OPEN #{{ cur.id }}</span>
+      <table class="table table-sm text-start">
+        <tr><td>Opened at</td><td class="fw-bold">{{ cur.opents }}</td></tr>
+        <tr><td>Opened by</td><td class="fw-bold">{{ session.uname }}</td></tr>
+        <tr><td>Opening cash</td><td class="fw-bold">Rs {{ '%.0f'|format(cur.opening_cash) }}</td></tr>
+        <tr><td>Today's cash sales</td><td class="fw-bold text-success">Rs {{ '%.0f'|format(day_cash) }}</td></tr>
+      </table>
+      {% if not session.get('cname') %}
+      <button class="btn btn-main w-100 py-2 mb-2" data-bs-toggle="modal" data-bs-target="#startModal">
+        <i class="bi bi-shop-window me-1"></i> START MY COUNTER</button>
+      {% else %}
+      <form method="post" action="{{ url_for('counter_stop') }}" class="mb-2">
+        <button class="btn btn-outline-danger w-100 py-2"><i class="bi bi-stop-circle me-1"></i> STOP COUNTER ({{ session['cname'] }})</button>
+      </form>
+      {% endif %}
+      <form method="post" class="mt-3">
+        <input type="hidden" name="act" value="close">
+        <button class="btn btn-danger w-100 py-2" onclick="return confirm('Close this shift? Do the cash count first.')"><i class="bi bi-shuffle me-1"></i> CLOSE SHIFT</button>
+      </form>
+    {% else %}
+      <span class="badge bg-danger p-2 mb-3">NO SHIFT OPEN</span>
+      <p class="text-secondary small mb-3">Open the shift once &mdash; then every staff member starts their own counter.</p>
+      <button class="btn btn-main w-100 py-3 cstart-btn" data-bs-toggle="modal" data-bs-target="#startModal">
+        <i class="bi bi-play-circle me-1"></i> START COUNTER</button>
+    {% endif %}
+  </div></div>
+  <div class="col-md-6"><div class="card p-4 text-center h-100 d-flex align-items-center justify-content-center gatebox">
+    {% set bimg = '/static/kh_banner.jpg' %}
+    <img src="{{ bimg }}" alt="{{ shop }}"
+      style="width:100%;height:auto;aspect-ratio:1600/705;object-fit:cover;border-radius:14px;border:2px solid rgba(10,122,70,.55);
+      box-shadow:0 10px 26px rgba(0,0,0,.35)">
+    <h3 class="mt-3 text-danger">{{ shop }}</h3>
+    <p class="small text-secondary">Open a shift every day to start the day,<br>cash count shows when you close it.</p>
+        <div style="font-size:.9rem;color:#7fffd4;margin-top:6px;font-weight:700">&#9742; Software Sale &amp; License: 0311-1242123</div>
+  </div></div>
+</div>
+
+{% if ctr_today %}
+<div class="card p-3 mt-3">
+  <h6><i class="bi bi-shop-window me-2 text-primary"></i> Counter-wise sales (today)</h6>
+  <table class="table table-sm table-hover mb-0">
+    <thead><tr><th>Counter</th><th>Bills</th><th class="text-end">Sales</th><th class="text-end">Profit</th></tr></thead>
+    <tbody>
+    {% for t in ctr_today %}
+      <tr><td><b>{{ t.cname }}</b></td><td>{{ t.n }}</td>
+        <td class="text-end fw-bold">Rs {{ '{:,.0f}'.format(t.amt) }}</td>
+        <td class="text-end text-success fw-bold">Rs {{ '{:,.0f}'.format(t.profit) }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<!-- Counter Start popup -->
+<div class="modal fade" id="startModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" method="post">
+      <div class="modal-header">
+        <h6 class="modal-title"><i class="bi bi-shop-window me-2"></i>Counter Start</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-shade mb-3"><i class="bi bi-info-circle me-1"></i>
+          Select your counter &mdash; every bill you make will be recorded under it (counter-wise reports).</div>
+        <label class="form-label small">My counter</label>
+        <select class="form-select mb-3" name="counter_id" required>
+          {% for ct in counters %}<option value="{{ ct.id }}">{{ ct.name }}</option>{% endfor %}
+        </select>
+        {% if not cur %}
+        <label class="form-label small">Opening cash (in the drawer)</label>
+        <input class="form-control mb-3" name="cash" type="number" min="0" value="0">
+        <input type="hidden" name="act" value="open">
+        {% endif %}
+        <input type="hidden" name="next" value="{{ url_for('shift') }}">
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-main"><i class="bi bi-play-circle me-1"></i> START COUNTER</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

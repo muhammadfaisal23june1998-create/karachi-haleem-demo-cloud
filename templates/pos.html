@@ -1,0 +1,753 @@
+{% extends "base.html" %}
+{% block head %}
+<style>
+.topbar{align-items:stretch;}
+.otype{flex:1;min-width:130px;border-radius:16px;padding:14px 10px;font-weight:800;font-size:1.05rem;
+background:#fff;color:#0d2244;border:2px solid #dfe6f0;box-shadow:0 3px 10px rgba(13,34,68,.08);transition:.15s;}
+.otype i{color:#e53935;font-size:1.2rem;}
+.otype:hover{transform:translateY(-3px);border-color:#f5e642;box-shadow:0 8px 18px rgba(13,34,68,.14);}
+.otype.on{background:linear-gradient(90deg,#0d2244,#16407a);color:#fff;border-color:#f5e642;
+ box-shadow:0 6px 16px rgba(13,34,68,.35);}
+.otype.on i{color:#f5e642;}
+.kotbtn{background:linear-gradient(135deg,#2dd4a8,#0fa87a);color:#052e1e !important;border:none;font-weight:800;box-shadow:0 3px 10px rgba(10,122,70,.35);}
+.kotbtn:hover{color:#0b2242 !important;filter:brightness(1.05);transform:translateY(-1px);}
+.chip{padding:13px 24px;border-radius:24px;font-weight:800;font-size:1.05rem;background:#fff;
+ color:#33475c;border:2px solid #dfe6f0;cursor:pointer;white-space:nowrap;transition:.12s;
+ box-shadow:0 2px 6px rgba(13,34,68,.06);}
+.chip:hover{border-color:#e53935;color:#c62828;transform:translateY(-2px);box-shadow:0 5px 12px rgba(13,34,68,.12);}
+.chip.on{background:#0d2244;color:#fff;border-color:#0d2244;box-shadow:0 4px 12px rgba(13,34,68,.35);transform:translateY(-2px);}
+.catrow{display:flex;gap:11px;overflow-x:auto;padding-bottom:10px;}
+.catrow::-webkit-scrollbar{height:7px;}
+.catrow::-webkit-scrollbar-thumb{background:#dfe6f0;border-radius:4px;}
+.prod .card{transition:.15s;border:2px solid #eef2f7;}
+.prod .card:hover{transform:translateY(-4px);box-shadow:0 12px 26px rgba(13,34,68,.16);border-color:#f5e642 !important;}
+.prod .pname{font-weight:700;font-size:.9rem;color:#0d2244;line-height:1.2;}
+.prod .pprice{font-size:1.05rem;font-weight:800;color:#c62828;}
+.prod .pstock{font-size:.72rem;color:#8a99ac;}
+.tgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:10px;}
+.tgrid button{padding:20px 0;border-radius:14px;font-weight:800;font-size:1.05rem;border:3px solid transparent;
+ background:#0d2244;color:#fff;transition:.12s;box-shadow:0 3px 8px rgba(13,34,68,.2);}
+.tgrid button:hover{transform:scale(1.07);}
+.tgrid button.busy{background:#e2571f;}
+.wrow{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+.wrow button{padding:20px 0;border-radius:14px;font-weight:800;font-size:1rem;border:2px solid #dfe6f0;
+ background:#fff;color:#0d2244;transition:.12s;}
+.wrow button:hover,.wrow button.on{background:#0d2244;color:#f5e642;border-color:#0d2244;}
+#cartT tbody td{padding:.45rem .4rem;font-size:.95rem;vertical-align:middle;}
+#cartT tbody tr:nth-child(even){background:linear-gradient(180deg,#f3f7fd,#eef3fb);}
+#cartT tbody tr:nth-child(odd){background:#fbfcfe;}
+#cartT .qtybox input{width:56px;height:38px;text-align:center;font-weight:800;border-radius:10px;}
+#cartT .delbtn{font-size:1.1rem;color:#e53935;cursor:pointer;border:none;background:none;}
+.mrow label{flex:1;justify-content:center;padding:.55rem .2rem;font-weight:800;border-radius:12px;font-size:.9rem;}
+.paybar .btn{font-size:1.02rem;padding:.7rem;}
+.catrow .chip:nth-child(even){background:#eef3fa;}
+.odetail-badge{background:linear-gradient(90deg,#12325c,#0d2244);border:1px solid #2c528a;color:#f5e642;
+ font-size:.95rem;font-weight:700;padding:.55rem .9rem;border-radius:12px;}
+.chrow{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+.chbtn{padding:16px 6px;border-radius:14px;font-weight:800;font-size:.95rem;color:#0d2244;
+ border:2px solid #dfe6f0;background:#fff;transition:.12s;box-shadow:0 2px 8px rgba(13,34,68,.07);}
+.chbtn i{font-size:1.5rem;color:#e53935;}
+.chbtn:hover{transform:translateY(-3px);border-color:#f5e642;box-shadow:0 8px 18px rgba(13,34,68,.15);}
+.chbtn.on{background:#0d2244;color:#f5e642;border-color:#0d2244;}
+.chbtn.on i{color:#f5e642;}
+.editbadge{background:linear-gradient(90deg,#e53935,#c62828);color:#fff;font-weight:800;
+ padding:.55rem .9rem;border-radius:12px;font-size:.95rem;box-shadow:0 4px 12px rgba(198,40,40,.4);}
+.qk-chip{background:linear-gradient(90deg,#12325c,#0d2244);color:#f5e642;border-color:#12325c;font-weight:700;}
+.qk-chip:hover{background:#e53935;color:#fff;}
+/* ------- printed slips: only the slip prints ------- */
+@media print{
+  body:before{display:none;}
+  body *{visibility:hidden !important;}
+  #receipt, #receipt *{visibility:visible !important;}
+  #receipt{display:block !important;position:absolute;top:0;left:0;margin:0;padding:0;
+   width:74mm;background:#fff;box-shadow:none;}
+  @page{size:80mm auto;margin:4mm;}
+}
+.bill-ctr{text-align:center;}
+.bill-logo{width:104px;border-radius:12px;border:2px solid #e53935;background:#fff;padding:5px;}
+.bill-shop{font-weight:900;font-size:14px;letter-spacing:1px;margin-top:3px;}
+.bill-sub{font-size:10px;font-weight:700;color:#555;}
+.kotline td{padding:4px 0;font-size:14px;font-weight:800;border-bottom:1px dashed #bbb;}
+.billline td{padding:3px 0;font-size:12px;border-bottom:1px dotted #ccc;}
+</style>
+{% endblock %}
+{% block body %}
+<div class="topbar">
+  <div class="d-flex gap-2 w-100 flex-wrap">
+    <div class="otype on" id="ot-dine" onclick="setOrder('dinein')"><i class="bi bi-cup-hot-fill me-1"></i>Dine In</div>
+    <div class="otype" id="ot-take" onclick="setOrder('takeaway')"><i class="bi bi-bag-fill me-1"></i>Take Away</div>
+    <div class="otype" id="ot-deliv" onclick="setOrder('delivery')"><i class="bi bi-truck me-1"></i>Delivery</div>
+    <span class="badge align-self-center odetail-badge" id="odetail">Select table + waiter</span>
+    <span class="badge bg-warning text-dark align-self-center" title="KOT waiting for settlement (in Recall)"><i class="bi bi-hourglass me-1"></i>{{ kot_n }} KOT pending</span>
+    {% if session.get('cname') %}<span class="badge bg-primary align-self-center" title="Counter started - bills go under this counter"><i class="bi bi-shop-window me-1"></i>{{ session['cname'] }}</span>{% endif %}
+    {% if sh %}<span class="badge bg-success align-self-center" title="Shift #{{ sh.id }} - Opening cash Rs {{ '%.0f'|format(sh.opening_cash or 0) }}"><i class="bi bi-unlock2 me-1"></i>SHIFT #{{ sh.id }} OPEN</span>
+    {% else %}<span class="badge bg-danger align-self-center"><i class="bi bi-lock me-1"></i>SHIFT BAND</span>{% endif %}
+    <span class="text-secondary ms-auto me-2 small">Cashier: {{ uname }}</span>
+    <span class="badge bg-success align-self-center" id="clock"></span>
+  </div>
+</div>
+
+<!-- Counter Start popup -->
+<div class="modal fade" id="ctrModal" tabindex="-1" data-bs-backdrop="static">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" method="post" action="{{ url_for('counter_start') }}">
+      <div class="modal-header">
+        <h6 class="modal-title"><i class="bi bi-shop-window me-2"></i>Counter Start</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-shade mb-3"><i class="bi bi-info-circle me-1"></i>
+          Start your counter &mdash; every bill from this screen will be recorded under it (counter-wise reports).</div>
+        <label class="form-label small">My counter</label>
+        <select class="form-select mb-2" name="counter_id" required>
+          {% for ct in counters %}<option value="{{ ct.id }}">{{ ct.name }}</option>{% endfor %}
+        </select>
+        <input type="hidden" name="next" value="{{ url_for('pos') }}">
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Later</button>
+        <button class="btn btn-main"><i class="bi bi-play-circle me-1"></i> START COUNTER</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% if ask_counter %}
+<script>
+new bootstrap.Modal(document.getElementById('ctrModal')).show();
+</script>
+{% endif %}
+<div class="row g-3">
+  <!-- products -->
+  <div class="col-lg-8">
+    <div class="card p-3">
+      <div class="input-group mb-2">
+        <span class="input-group-text"><i class="bi bi-upc-scan"></i></span>
+        <input class="form-control" id="q" placeholder="Type or scan barcode / name..." autocomplete="off">
+      </div>
+      {% if quick %}
+      <div class="catrow mb-2 noprint">
+        {% for qk in quick %}
+        <div class="chip qk-chip" onclick='addToCart("{{ qk.id }}","{{ qk.name|e }}",{{ "%.2f"|format(qk.sell_price) }},"{{ qk.category|e }}")'>
+          <i class="bi bi-lightning-charge-fill me-1"></i>{{ qk.name }}</div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      <div class="catrow mb-2" id="catRow">
+        <div class="chip on" data-cat="*" onclick="pickCat(this)">All</div>
+        {% for c in cats %}
+        <div class="chip" data-cat="{{ c|e }}" onclick="pickCat(this)">{{ c }}</div>
+        {% endfor %}
+      </div>
+      <div class="row g-2" id="grid" style="overflow-y:auto;max-height:calc(100vh - 290px);">
+        {% for p in prods %}
+        <div class="col-4 col-md-3 prod" data-name="{{ p.name|lower }}" data-barcode="{{ p.barcode|default('') }}"
+             data-cat="{{ p.category|e }}">
+          <div class="card p-2 text-center h-100" role="button"
+               onclick='addToCart("{{ p.id }}","{{ p.name|e }}",{{ "%.2f"|format(p.sell_price) }},"{{ p.category|e }}")'>
+            <img class="mx-auto d-block" src="/dish/{{ p.barcode }}.png" style="width:74px;height:74px;object-fit:contain;margin-top:4px" onerror="this.onerror=null;this.src='/dish/KH001.png'" alt="" loading="lazy">
+            <div class="pname mt-1">{{ p.name }}</div>
+            <div class="pprice">Rs {{ '%.0f'|format(p.sell_price) }}</div>
+            <div class="pstock">Stock: {{ p.stock }} {{ p.unit }}</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  <!-- cart -->
+  <div class="col-lg-4">
+    <div class="card p-3">
+      <h6><i class="bi bi-bag-check me-2 text-success"></i> Order</h6>
+      <table class="table table-sm mb-2" id="cartT">
+        <thead><tr><th>Item</th><th style="width:96px">Qty</th><th>Rate</th><th>Disc</th><th>Total</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="d-flex justify-content-between my-2 form-shade"><span class="fs-5 text-secondary fw-bold">TOTAL:</span><h4 class="m-0" id="tt">Rs 0</h4></div>
+      <div class="d-flex justify-content-between my-2 align-items-center form-shade">
+        <span class="fw-bold text-secondary" style="font-size:1.05rem">Discount:</span>
+        <div class="d-flex gap-1 align-items-center">
+          <select class="form-select" style="width:92px;height:46px;font-weight:700" id="discMode">
+            <option value="percent" {% if disc_open_type=='percent' %}selected{% endif %}>%</option>
+            <option value="amount" {% if disc_open_type=='amount' %}selected{% endif %}>Rs</option>
+          </select>
+          <input class="form-control text-end" style="width:120px;height:46px;font-weight:700" id="disc" type="number" min="0" step="0.01" value="{{ disc_default }}" placeholder="0">
+          <span class="text-secondary small" style="max-width:80px;line-height:1.1">Cap: {{ disc_open_cap or 'off' }}%</span>
+        </div>
+      </div>
+      {% if drules %}
+      <div class="catrow mb-2 noprint">
+        {% for r in drules %}
+        <div class="chip" style="padding:6px 12px;font-size:.78rem" onclick="applyRule(this, {{ r.id }}, '{{ r.kind }}', {{ r.pct }}, '{{ r.target|e }}')">
+          <i class="bi bi-percent me-1"></i>{{ r.name }} {{ '%g'|format(r.pct) }}%
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      <div class="d-flex justify-content-between my-2 form-shade"><span class="fs-5 text-secondary fw-bold">Tax:</span><h5 class="m-0" id="tax">Rs 0</h5></div>
+      <div class="d-flex justify-content-between my-3 form-shade pay"><span class="fs-4 fw-bold text-secondary">PAYABLE:</span><h3 class="m-0 text-success fw-bold" id="gr">Rs 0</h3></div>
+      <div id="redeemBox" class="d-flex gap-2 align-items-center mb-2" style="display:none">
+        <button class="btn btn-outline-success btn-sm" onclick="usePoints()"><i class="bi bi-star-fill me-1"></i> Use Points</button>
+        <span class="badge bg-secondary" id="redeemInfo"></span>
+      </div>
+      <div class="d-flex gap-2 mb-2 mrow">
+        <input type="radio" class="btn-check" name="m" id="mcash" value="cash" {% if 'settle_cash' in acts() %}checked{% endif %} {% if 'settle_cash' not in acts() %}disabled{% endif %}><label class="btn btn-outline-success {% if 'settle_cash' not in acts() %}disabled{% endif %}" for="mcash">CASH 15%</label>
+        <input type="radio" class="btn-check" name="m" id="mcard" value="card" {% if 'settle_card' in acts() %}checked{% endif %} {% if 'settle_card' not in acts() %}disabled{% endif %}><label class="btn btn-outline-info {% if 'settle_card' not in acts() %}disabled{% endif %}" for="mcard">CARD 8%</label>
+        <input type="radio" class="btn-check" name="m" id="monline" value="online" {% if 'settle_card' not in acts() %}disabled{% endif %}><label class="btn btn-outline-warning {% if 'settle_card' not in acts() %}disabled{% endif %}" for="monline">ONLINE 8%</label>
+        <input type="radio" class="btn-check" name="m" id="mfoc" value="foc" {% if 'settle_foc' not in acts() %}disabled{% endif %}><label class="btn btn-outline-danger {% if 'settle_foc' not in acts() %}disabled{% endif %}" for="mfoc">FOC 0%</label>
+        <input type="radio" class="btn-check" name="m" id="msplit" value="split" {% if 'settle_cash' not in acts() %}disabled{% endif %}><label class="btn btn-outline-secondary {% if 'settle_cash' not in acts() %}disabled{% endif %}" for="msplit">SPLIT</label>
+        {% if session.role == 'admin' or 'customers' in P %}<input type="radio" class="btn-check" name="m" id="mcredit" value="credit"><label class="btn btn-outline-dark" for="mcredit" title="Udhaar - customer khata me jayega">CREDIT (KHATA)</label>{% endif %}
+      </div>
+      <div id="splitBox" style="display:none" class="p-2 mb-2 rounded border">
+        <div class="small fw-bold text-secondary mb-1">SPLIT BILL &mdash; divide payable into parts (one or more)</div>
+        <div class="d-flex gap-2 flex-wrap align-items-end">
+          <div><label class="form-label small m-0">Cash 15%</label><input type="number" step="any" min="0" class="form-control form-control-sm" id="sCash" value="0" style="width:130px"></div>
+          <div><label class="form-label small m-0">Card 8%</label><input type="number" step="any" min="0" class="form-control form-control-sm" id="sCard" value="0" style="width:130px"></div>
+          <div><label class="form-label small m-0">Online 8%</label><input type="number" step="any" min="0" class="form-control form-control-sm" id="sOnline" value="0" style="width:130px"></div>
+          <div><span class="badge bg-secondary" id="sSum">Parts: Rs 0</span></div>
+        </div>
+      </div>
+      <div class="d-flex gap-2 mb-3">
+        <button class="btn btn-danger btn-lg" onclick="clearCart()"><i class="bi bi-trash"></i></button>
+        <button class="btn kotbtn flex-fill py-3 fs-5" onclick="holdOrder()"><i class="bi bi-printer me-1"></i> KOT / Hold (Kitchen)</button>
+      </div>
+      <div class="d-flex gap-2 paybar">
+        <button class="btn btn-success flex-fill py-3 fs-5" onclick="quickPay('cash')" {% if 'settle_cash' not in acts() %}disabled{% endif %}><i class="bi bi-cash-coin me-1"></i> Cash Pay</button>
+        <button class="btn btn-primary flex-fill py-3 fs-5" onclick="quickPay('card')" {% if 'settle_card' not in acts() %}disabled{% endif %}><i class="bi bi-credit-card me-1"></i> Card Pay</button>
+        {% if session.role == 'admin' or 'customers' in P %}<button class="btn btn-dark flex-fill py-3 fs-5" onclick="khataPay()"><i class="bi bi-journal-bookmark me-1"></i> Khata (Udhaar)</button>{% endif %}
+      </div>
+      <div class="d-flex gap-2 mt-2">
+        <button class="btn btn-main flex-fill py-2" onclick="checkout()"><i class="bi bi-clipboard-check me-1"></i> Complete Sale (method select)</button>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- TABLE modal (dine in) -->
+<div class="modal fade" id="tModal"><div class="modal-dialog modal-lg"><div class="modal-content">
+  <div class="modal-header"><h6 class="modal-title text-primary">TABLES - grey empty, orange busy</h6>
+    <button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body"><div class="tgrid" id="tables"></div></div>
+</div></div></div>
+<!-- WAITER modal -->
+<div class="modal fade" id="wModal"><div class="modal-dialog"><div class="modal-content">
+  <div class="modal-header"><h6 class="modal-title text-primary">WAITER - Table <span id="wTable"></span></h6>
+    <button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body"><div class="wrow" id="waiters"></div></div>
+</div></div></div>
+<!-- CUSTOMER modal (takeaway/delivery) -->
+<div class="modal fade" id="cModal"><div class="modal-dialog"><div class="modal-content">
+  <div class="modal-header"><h6 class="modal-title text-primary" id="cTitle">Customer detail</h6>
+    <button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body">
+    <label class="form-label small">Customer name</label>
+    <input class="form-control mb-2" id="cName" placeholder="Name (blank = walk-in)">
+    <label class="form-label small">Mobile</label>
+    <input class="form-control" id="cMob" placeholder="03xx-xxxxxxx">
+    <div id="custInfo" class="small mt-2" style="display:none"></div>
+  </div>
+  <div class="modal-footer"><button class="btn btn-main" onclick="saveCustomer()">OK</button></div>
+</div></div></div>
+<!-- DELIVERY CHANNEL modal (foodpanda / online / restaurant) -->
+<div class="modal fade" id="dModal"><div class="modal-dialog"><div class="modal-content">
+  <div class="modal-header"><h6 class="modal-title text-primary">DELIVERY - which channel is this order?</h6>
+    <button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body">
+    <div class="chrow">
+      <button class="chbtn" onclick="pickChannel('foodpanda', this)"><i class="bi bi-vector-pen"></i><br>Foodpanda<br><small style="font-weight:600;opacity:.75">app order</small></button>
+      <button class="chbtn" onclick="pickChannel('website', this)"><i class="bi bi-globe2"></i><br>Online / Web<br><small style="font-weight:600;opacity:.75">website ya app</small></button>
+      <button class="chbtn" onclick="pickChannel('restaurant', this)"><i class="bi bi-shop"></i><br>Restaurant<br><small style="font-weight:600;opacity:.75">apna rider</small></button>
+    </div>
+    <div id="riderPick" class="mt-2" style="display:none">
+      <label class="form-label small mb-1 fw-bold">Select rider:</label>
+      <div class="wrow" id="ridersRow"></div>
+    </div>
+    <div class="hintbox mt-2" style="color:#7d93a8;font-size:.78rem">Report me channel-wise breakdown banega (Foodpanda / Online / Restaurant).</div>
+  </div>
+</div></div></div>
+<!-- Receipt -->
+<div class="d-none" id="receipt" style="background:#fff;color:#000;font-family:'Segoe UI',monospace"><div id="recBody" style="padding:6px;max-width:74mm"></div></div>
+{% endblock %}
+{% block scripts %}
+<script>
+// category chips + search filter
+let CAT = "*";
+function pickCat(el){
+  document.querySelectorAll('#catRow .chip').forEach(x=>x.classList.remove('on'));
+  el.classList.add('on');
+  CAT = el.dataset.cat;
+  applyFilter();
+}
+function applyFilter(){
+  const q = document.getElementById('q').value.toLowerCase();
+  document.querySelectorAll('#grid .prod').forEach(d => {
+    const inCat = CAT === '*' || d.dataset.cat === CAT;
+    const hit = q === '' || d.dataset.name.includes(q) || d.dataset.barcode === q;
+    d.style.display = (inCat && hit) ? '' : 'none';
+  });
+}
+document.getElementById('q').addEventListener('input', applyFilter);
+document.getElementById('q').addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    const v = e.target.value;
+    fetch(`/api/product_search?q=${encodeURIComponent(v)}`).then(r=>r.json()).then(list => {
+      if (list.length) addToCart(list[0].id, list[0].name, list[0].sell_price, list[0].category);
+      e.target.value = '';
+    });
+  }
+});
+
+let CART = {}, ORDER = {order_type: 'dinein', table: null, waiter: null, customer: null,
+                        phone: null, channel: null, rider: null, cust_pts: 0, redeem_points: 0};
+const TAXR = {cash: {{ tax_cash }}, card: {{ tax_card }}, online: {{ tax_card }}, split: {{ tax_cash }}, foc: 0, credit: {{ tax_cash }}};
+const LOYAL_VAL = {{ loyalty_value or 1 }};
+const LOYAL_CAP = {{ loyalty_redeem_cap or 50 }};
+const CAN_DISC = {{ '1' if 'discount' in acts() else '0' }};
+const CAN_HOLD = {{ '1' if 'hold_kot' in acts() else '0' }};
+const CAN_EDIT = {{ '1' if 'reopen_order' in acts() else '0' }};
+const DISC_CAP = {{ disc_open_cap or 0 }};
+const DRULES = {{ drules|tojson }};
+let EDIT_PID = 0;
+{% if edit_order %}
+{% set eo = edit_order %}
+EDIT_PID = {{ eo.id }};
+ORDER.order_type = {{ eo.order_type|tojson }} || 'dinein';
+ORDER.table = {{ eo.table_no|tojson }};
+ORDER.waiter = {{ eo.waiter|tojson }};
+ORDER.customer = {{ eo.customer|tojson }};
+ORDER.channel = {{ (eo.channel or '')|tojson }};
+ORDER.rider = {{ (eo.rider or '')|tojson }};
+for (const it of {{ eo.its|tojson }}) {
+  const key = String(it.pid || it.name);
+  CART[key] = {name: it.name, price: it.price, qty: it.qty};
+}
+markOT(ORDER.order_type);
+{% endif %}
+const discOf = () => {
+  const mode = document.getElementById('discMode').value;
+  const v = parseFloat(document.getElementById('disc').value || 0);
+  return {val: v, kind: mode};
+};
+function taxPreview(sub){
+  const m = document.querySelector('input[name="m"]:checked').value;
+  return +(sub * (TAXR[m]||0) / 100).toFixed(2);
+}
+const bn = n => 'Rs ' + Number(n||0).toFixed(2).replace(/\.00$/, '');
+
+function markOT(t) {
+  ['dine','take','deliv'].forEach(x => document.getElementById('ot-'+x).classList.remove('on'));
+  document.getElementById('ot-' + {dinein:'dine',takeaway:'take',delivery:'deliv'}[t]).classList.add('on');
+}
+function setOrder(t) {
+  markOT(t);
+  ORDER.order_type = t;
+  ORDER.table = ORDER.waiter = null;
+  if (t === 'dinein') { orderDetail(); loadTables(); new bootstrap.Modal('#tModal').show(); }
+  else if (t === 'delivery') { ORDER.channel = ORDER.rider = null;
+    document.querySelectorAll('#dModal .chbtn').forEach(x => x.classList.remove('on'));
+    document.getElementById('riderPick').style.display = 'none';
+    new bootstrap.Modal('#dModal').show(); }
+  else { document.getElementById('cTitle').textContent = 'Take Away - customer name (optional)'; new bootstrap.Modal('#cModal').show(); }
+}
+function orderDetail() {
+  const b = document.getElementById('odetail');
+  if (ORDER.order_type === 'dinein')
+    b.textContent = ORDER.table && ORDER.waiter ? `Table ${ORDER.table} - ${ORDER.waiter}` : 'Select table + waiter';
+  else {
+    const ch = ORDER.order_type === 'delivery' ? (ORDER.rider ? `${ORDER.channel} (${ORDER.rider})` : (ORDER.channel || 'select channel')) : '';
+    b.textContent = ORDER.order_type.toUpperCase() + (ch ? ` - ${ch}` : '') +
+                    (ORDER.customer ? ` - ${ORDER.customer}` : (ORDER.order_type === 'delivery' ? '' : ' - walk-in'));
+  }
+  // edit mode badge
+  let eb = document.getElementById('editBadge');
+  if (EDIT_PID && !eb) {
+    eb = document.createElement('span');
+    eb.id = 'editBadge';
+    eb.className = 'editbadge';
+    document.querySelector('.topbar .d-flex').prepend(eb);
+  }
+  if (eb) eb.textContent = 'EDIT ORDER KOT #' + EDIT_PID;
+}
+function loadTables() {
+  fetch('/api/tables').then(r=>r.json()).then(tl => {
+    const g = document.getElementById('tables');
+    g.innerHTML = tl.map(t =>
+      `<button class="${t.busy?'busy':''}" onclick='pickTable(${t.tno},this)'>${t.tno}${t.busy?'<br><small>busy</small>':''}</button>`).join('');
+  });
+}
+function pickTable(tno, el) {
+  ORDER.table = tno;
+  bootstrap.Modal.getInstance(document.getElementById('tModal')).hide();
+  document.getElementById('wTable').textContent = '#' + tno;
+  fetch('/api/waiters').then(r=>r.json()).then(ws => {
+    const g = document.getElementById('waiters');
+    g.innerHTML = ws.map(w => `<button onclick="pickWaiter('${w}')">${w}</button>`).join('');
+    new bootstrap.Modal('#wModal').show();
+  });
+}
+function pickWaiter(wname) {
+  ORDER.waiter = wname;
+  bootstrap.Modal.getInstance(document.getElementById('wModal')).hide();
+  orderDetail();
+}
+function saveCustomer() {
+  ORDER.customer = document.getElementById('cName').value.trim() ||
+                   ({takeaway: 'Walk-in', delivery: 'Delivery call'}[ORDER.order_type]);
+  ORDER.phone = document.getElementById('cMob').value.trim() || null;
+  ORDER.redeem_points = 0;
+  ORDER.cust_pts = 0;
+  const info = document.getElementById('custInfo');
+  info.style.display = 'none';
+  if (ORDER.phone) {
+    fetch('/api/customer_lookup?phone=' + encodeURIComponent(ORDER.phone))
+      .then(r => r.json()).then(res => {
+        if (res.ok) {
+          ORDER.cust_pts = res.points;
+          info.style.display = 'block';
+          info.innerHTML =
+            '<span class="badge bg-success">Points: ' + res.points + '</span> ' +
+            '<span class="badge ' + (res.due > 0 ? 'bg-danger' : 'bg-secondary') + '">Khata due: Rs ' + res.due.toFixed(0) + '</span> ' +
+            '<span class="badge bg-info">Saved: ' + res.name + '</span>';
+          render();
+        }
+      });
+  }
+  bootstrap.Modal.getInstance(document.getElementById('cModal')).hide();
+  orderDetail();
+}
+
+function addToCart(id, name, price, cat) {
+  if (!CART[id]) CART[id] = {name, price, qty: 0, cat: cat || '', disc: 0};
+  CART[id].qty += 1;
+  render();
+}
+// item-wise discount: is item ki line par utarna
+function discItem(id) {
+  if (!CART[id]) return;
+  const cur = CART[id].disc || 0;
+  const v = prompt('Discount Rs for ' + CART[id].name + ' (0 = remove):', cur || 0);
+  if (v === null) return;
+  const d = Math.max(0, +v || 0);
+  if (d) CART[id].disc = d; else delete CART[id].disc;
+  render();
+}
+function chQty(id, d) {
+  if (!CART[id]) return;
+  CART[id].qty += d;
+  if (CART[id].qty <= 0) delete CART[id];
+  render();
+}
+function delItem(id) { delete CART[id]; render(); }
+function clearCart() { CART = {}; ORDER.redeem_points = 0; render(); }
+
+function render() {
+  const tb = document.querySelector('#cartT tbody');
+  tb.innerHTML = '';
+  let total = 0;
+  for (const k in CART) {
+    const it = CART[k], disc = it.disc || 0, t = Math.max(it.qty * it.price - disc, 0);
+    total += t;
+    tb.insertAdjacentHTML('beforeend', `
+      <tr>
+        <td class="fw-bold">${it.name}</td>
+        <td><div class="input-group" style="max-width:130px">
+          <button class="btn btn-outline-secondary" style="padding:.25rem .7rem;font-weight:800" onclick="chQty('${k}',-1)">&minus;</button>
+          <span class="form-control text-center" style="max-width:52px;padding:.25rem 0;font-weight:800;font-size:1rem">${it.qty}</span>
+          <button class="btn btn-outline-secondary" style="padding:.25rem .7rem;font-weight:800" onclick="chQty('${k}',1)">+</button></div></td>
+        <td class="align-middle">${bn(it.price)}</td>
+        <td class="align-middle"><button class="btn btn-sm btn-link text-warning p-0" onclick="discItem('${k}')" title="Item-wise discount"><i class="bi bi-scissors"></i>${disc ? ' ' + disc.toFixed(0) : ''}</button></td>
+        <td class="fw-bold align-middle">${bn(t)}</td>
+        <td><button class="btn btn-link text-danger fs-4 p-0" onclick="delItem('${k}')"><i class="bi bi-x-lg"></i></button></td>
+      </tr>`);
+  }
+  if (!Object.keys(CART).length)
+    tb.innerHTML = `<tr><td colspan="6" class="text-secondary text-center py-3">Order is empty</td></tr>`;
+  const d = discOf();
+  let disc = d.kind === 'percent' ? total * d.val / 100 : d.val;
+  if (d.kind === 'percent' && DISC_CAP && d.val > DISC_CAP) disc = total * DISC_CAP / 100;
+  if (!CAN_DISC) disc = 0;
+  let sub = Math.max(total - disc, 0);
+  let redeemRs = 0;
+  if (ORDER.phone && ORDER.redeem_points > 0) {
+    redeemRs = Math.round(Math.min(ORDER.redeem_points * LOYAL_VAL, total * LOYAL_CAP / 100, sub) * 100) / 100;
+    sub = Math.max(sub - redeemRs, 0);
+  }
+  const tax = taxPreview(sub);
+  document.getElementById('tt').textContent = bn(total);
+  document.getElementById('tax').textContent = bn(tax);
+  document.getElementById('gr').textContent = bn(sub + tax);
+  LAST_GRAND = sub + tax;
+  try {
+    fetch('/api/cds/push', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({items: Object.values(CART).map(it =>
+        ({name: it.name, qty: it.qty, price: it.price})), total: sub + tax})});
+  } catch (e) {}
+  const rb = document.getElementById('redeemBox');
+  const showRedeem = ORDER.phone && ORDER.cust_pts > 0;
+  rb.style.display = showRedeem ? 'flex' : 'none';
+  if (showRedeem) {
+    document.getElementById('redeemInfo').textContent = ORDER.redeem_points > 0
+      ? ('Redeem: ' + ORDER.redeem_points + ' pts = Rs ' + redeemRs.toFixed(2) + ' off | Balance: ' + ORDER.cust_pts + ' pts')
+      : ('Balance: ' + ORDER.cust_pts + ' pts (worth Rs ' + (ORDER.cust_pts * LOYAL_VAL).toFixed(0) + ', max ' + LOYAL_CAP + '% of bill)');
+  }
+  splitUI();
+}
+function usePoints() {
+  if (!ORDER.phone) { alert('Add customer mobile first (name + mobile)'); return; }
+  const v = prompt('Points to use on this bill (balance ' + ORDER.cust_pts + ' pts, max ' + LOYAL_CAP + '% of bill):', 0);
+  if (v === null) return;
+  ORDER.redeem_points = Math.min(Math.max(+v || 0, 0), ORDER.cust_pts);
+  render();
+}
+var LAST_GRAND = 0;
+function splitUI() {
+  const m = document.querySelector('input[name="m"]:checked');
+  const box = document.getElementById('splitBox');
+  const on = m && m.value === 'split';
+  box.style.display = on ? 'block' : 'none';
+  if (!on) return;
+  const sC = +document.getElementById('sCash').value || 0;
+  const sD = +document.getElementById('sCard').value || 0;
+  const sO = +document.getElementById('sOnline').value || 0;
+  const sum = Math.round((sC + sD + sO) * 100) / 100;
+  const badge = document.getElementById('sSum');
+  badge.textContent = 'Parts: Rs ' + sum.toFixed(2) + ' / Rs ' + LAST_GRAND.toFixed(2);
+  badge.className = 'badge ' + (Math.abs(sum - LAST_GRAND) < 0.05 ? 'bg-success' : 'bg-danger');
+}
+document.getElementById('splitBox').addEventListener('input', splitUI);
+document.getElementById('disc').addEventListener('input', render);
+document.querySelectorAll('input[name="m"]').forEach(r => r.addEventListener('change', render));
+
+function cartItems(){
+  return Object.entries(CART).map(([id, it]) => ({
+    pid: id, name: it.name, qty: it.qty,
+    price: Math.max(it.price - (it.disc || 0) / it.qty, 0), buy: 0}));
+}
+function checkout(mOverride) {
+  if (!Object.keys(CART).length) { alert('Add items first'); return; }
+  if (ORDER.order_type === 'dinein' && !(ORDER.table && ORDER.waiter)) { alert('Dine In: table + waiter required'); return; }
+  const method = mOverride || document.querySelector('input[name="m"]:checked').value;
+  if (method === 'credit' && !(ORDER.customer && ORDER.phone)) {
+    alert('Khata (credit) sale needs customer name + mobile'); return;
+  }
+  const d = discOf();
+  const payload = {items: cartItems(), discount: d.val, disc_kind: d.kind,
+                   method: method,
+                   order_type: ORDER.order_type, table_no: ORDER.table,
+                   waiter: ORDER.waiter, customer: ORDER.customer,
+                   phone: ORDER.phone, redeem_points: ORDER.redeem_points || 0,
+                   channel: ORDER.channel, rider: ORDER.rider,
+                   close_pid: EDIT_PID || null};
+  payload.parts = null;
+  if (payload.method === 'split') {
+    const sC = +document.getElementById('sCash').value || 0;
+    const sD = +document.getElementById('sCard').value || 0;
+    const sO = +document.getElementById('sOnline').value || 0;
+    payload.parts = [];
+    if (sC > 0) payload.parts.push({method: 'cash', amount: sC});
+    if (sD > 0) payload.parts.push({method: 'card', amount: sD});
+    if (sO > 0) payload.parts.push({method: 'online', amount: sO});
+    if (!payload.parts.length) { alert('Enter at least one split amount'); return; }
+    const sum = Math.round((sC + sD + sO) * 100) / 100;
+    if (Math.abs(sum - LAST_GRAND) > 0.05) {
+      alert('Split parts Rs ' + sum.toFixed(2) + ' must equal payable Rs ' + LAST_GRAND.toFixed(2));
+      return;
+    }
+  }
+  const snapshot = {...CART}, orderSnap = {...ORDER};
+  fetch('/api/checkout', {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify(payload)})
+    .then(r => r.json()).then(res => {
+      if (res.err) { alert(res.err); return; }
+      showReceipt(res, snapshot, orderSnap); clearCart(); resetEdit(); });
+}
+
+// khata (udhaar) quick pay: pehle KOT kitchen me, phir credit settle
+function khataPay() {
+  if (!ORDER.customer || !ORDER.phone) {
+    alert('Khata sale needs customer name + mobile - order detail me mobile daalo');
+    return;
+  }
+  quickPay('credit');
+}
+
+// quick pay: pehle KOT kitchen me, phir seedha cash/card settle + preview
+function quickPay(method) {
+  if (!Object.keys(CART).length) { alert('Add items first'); return; }
+  if (ORDER.order_type === 'dinein' && !(ORDER.table && ORDER.waiter)) { alert('Dine In: table + waiter required'); return; }
+  const snap = {...CART}, osnap = {...ORDER};
+  fetch('/api/hold_order', {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({items: cartItems(), order_type: ORDER.order_type,
+                          table_no: ORDER.table, waiter: ORDER.waiter, customer: ORDER.customer,
+                          channel: ORDER.channel, rider: ORDER.rider})})
+    .then(r => r.json()).then(res => { kotResults(res); checkout(method); });
+}
+function kotResults(res) {
+  if (!res || !res.prints || !res.prints.length) return;
+  const lines = res.prints.map(p =>
+    (p.ok ? '\u2713 ' : '\u2717 ') + p.dept + ' -> ' + p.printer + (p.ok ? '' : ' (' + p.err + ')'));
+  alert('KOT #' + res.kot + ' kitchen prints:\n' + lines.join('\n'));
+}
+
+// KOT: order kitchen (hold) me bhejo - baad me Recall se settle hoga
+function holdOrder() {
+  if (!CAN_HOLD) { alert('KOT / Hold is not allowed for your role.'); return; }
+  if (!Object.keys(CART).length) { alert('Add items first'); return; }
+  if (ORDER.order_type === 'dinein' && !(ORDER.table && ORDER.waiter)) { alert('Dine In: table + waiter required'); return; }
+  const snapshot = {...CART}, orderSnap = {...ORDER}, ep = EDIT_PID;
+  fetch('/api/hold_order', {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({items: cartItems(), order_type: ORDER.order_type,
+                          table_no: ORDER.table, waiter: ORDER.waiter, customer: ORDER.customer,
+                          channel: ORDER.channel, rider: ORDER.rider, edit_pid: ep})})
+    .then(r => r.json()).then(res => {
+      printKOT(res.kot, snapshot, orderSnap, !!ep);
+      clearCart(); resetEdit();
+    });
+}
+
+// ------------ delivery channel ------------
+function pickChannel(ch, el) {
+  ORDER.channel = ch;
+  document.querySelectorAll('#dModal .chbtn').forEach(x => x.classList.remove('on'));
+  el.classList.add('on');
+  const rp = document.getElementById('riderPick');
+  if (ch === 'restaurant') {
+    rpc();
+    rp.style.display = 'block';
+  } else {
+    ORDER.rider = null;
+    rp.style.display = 'none';
+    bootstrap.Modal.getInstance(document.getElementById('dModal')).hide();
+    document.getElementById('cTitle').textContent = 'Delivery - customer + mobile';
+    new bootstrap.Modal('#cModal').show();
+  }
+}
+function rpc() {
+  fetch('/api/riders').then(r => r.json()).then(rows => {
+    const g = document.getElementById('ridersRow');
+    g.innerHTML = rows.map(r => `<button onclick="pickRider('${r}')">${r}</button>`).join('');
+  });
+}
+function pickRider(r) {
+  ORDER.rider = r;
+  bootstrap.Modal.getInstance(document.getElementById('dModal')).hide();
+  document.getElementById('cTitle').textContent = 'Delivery - customer + mobile';
+  new bootstrap.Modal('#cModal').show();
+}
+
+// ------------ discount rule chips ------------
+function applyRule(el, id, kind, pct, target) {
+  if (!CAN_DISC) { alert('Discount is not allowed for your role.'); return; }
+  let total = 0;
+  for (const k in CART) {
+    total += CART[k].price * CART[k].qty;
+  }
+  if (kind === 'category') {
+    // us category ke items ka subtotal
+    let catTotal = 0;
+    for (const k in CART) if (CART[k].cat === target) catTotal += CART[k].price * CART[k].qty;
+    if (!catTotal) { alert('No item of this category in this order.'); return; }
+    document.getElementById('discMode').value = 'amount';
+    document.getElementById('disc').value = (catTotal * pct / 100).toFixed(2);
+  } else {    document.getElementById('discMode').value = 'percent';
+    document.getElementById('disc').value = pct;
+  }
+  document.querySelectorAll('#catRow + .catrow .chip').forEach(x => x.classList.remove('on'));
+  el.classList.add('on');
+  render();
+}
+
+// ------------ edit / re-open state ------------
+function resetEdit() {
+  EDIT_PID = 0;
+  const eb = document.getElementById('editBadge');
+  if (eb) eb.remove();
+  ORDER.channel = ORDER.rider = ORDER.table = ORDER.waiter = null;
+  ORDER.order_type = 'dinein';
+  orderDetail();
+}
+
+function methodHead(order, method){
+  return method.toUpperCase();
+}
+function showReceipt(res, cart, order) {
+  const b = document.getElementById('recBody');
+  let rows = '';
+  let total = 0;
+  for (const k in cart){ total += cart[k].qty * cart[k].price;
+    rows += `<tr class="billline"><td style="font-weight:800">${cart[k].name}<br><span style="font-size:10px">${cart[k].qty} x ${Number(cart[k].price).toFixed(0)}</span></td>
+             <td style="text-align:right;font-weight:800">${(cart[k].qty * cart[k].price).toFixed(2)}</td></tr>`; }
+  const sub = Math.max(total - res.discount, 0);
+  const head = order.order_type === 'dinein' ? `Table ${order.table} | ${order.waiter}`
+              : (order.order_type + (order.customer ? ` | ${order.customer}` : ''));
+  const extra = order.order_type === 'delivery'
+    ? `<tr><td>Channel</td><td style="text-align:right">${(order.channel || '-').toUpperCase()}${order.rider ? ' | ' + order.rider : ''}</td></tr>` : '';
+  b.innerHTML = `
+    <div class="bill-ctr">
+      <img class="bill-logo" src="/static/logo.png" alt="">
+      <div class="bill-shop">{{ shop|upper }}</div>
+      <div class="bill-sub">CUSTOMER BILL${order.order_type === 'dinein' ? ' - ' + (order.waiter || '') : ''}</div>
+    </div><hr>
+    <table style="width:100%;font-size:11px">
+      <tr><td>Bill #</td><td style="text-align:right;font-weight:800">${res.sale}</td></tr>
+      <tr><td>Date</td><td style="text-align:right">${new Date().toLocaleString('en-GB')}</td></tr>
+      <tr><td>Cashier</td><td style="text-align:right">{{ uname }}</td></tr>
+      <tr><td>Order</td><td style="text-align:right">${head.toUpperCase()}</td></tr>
+      ${extra}
+    </table><hr>
+    <table style="width:100%">${rows}</table><hr>
+    <table style="width:100%;font-size:12px">
+      <tr><td>Sub total</td><td style="text-align:right">${sub.toFixed(2)}</td></tr>
+      ${res.discount ? `<tr><td>Discount</td><td style="text-align:right">-${res.discount.toFixed(2)}</td></tr>` : ''}
+      <tr><td>Tax (${res.rate}%)</td><td style="text-align:right">${res.tax.toFixed(2)}</td></tr>
+      <tr style="font-size:16px;font-weight:900;border-top:2px solid #000"><td>TOTAL</td><td style="text-align:right">Rs ${res.total.toFixed(2)}</td></tr>
+      ${(res.parts && res.parts.length)
+        ? res.parts.map(p => `<tr style="font-weight:800;color:#0a7d32"><td>PAID - ${p.method.toUpperCase()}</td><td style="text-align:right">Rs ${Number(p.amount).toFixed(2)}</td></tr>`).join('')
+        : (res.label === 'CREDIT (KHATA)'
+          ? `<tr style="font-weight:800;color:#b30000"><td>KHATA DUE (UDHAAR)</td><td style="text-align:right">Rs ${res.total.toFixed(2)}</td></tr>`
+          : `<tr style="font-weight:800;color:#0a7d32"><td>PAID (${res.label})</td><td style="text-align:right">Rs ${res.total.toFixed(2)}</td></tr>`)}
+      ${res.redeemed_pts ? `<tr><td>Points used</td><td style="text-align:right">-${res.redeemed_pts} pts (Rs ${res.redeemed_rs.toFixed(2)})</td></tr>` : ''}
+      ${res.earned ? `<tr><td>Points earned</td><td style="text-align:right">+${res.earned} pts</td></tr>` : ''}
+    </table><hr>
+    <p class="bill-ctr" style="font-size:10px;margin:4px 0">
+      Thank you! Please visit again.<br>
+      Software by <b>NEXORA TECHNOLOGIES</b><br>Sale/License: 0311-1242123</p>`;
+  document.getElementById('receipt').classList.remove('d-none');
+  // software ki apni preview screen - Print button se nikle gi
+  const thermalInfo = res.thermal
+    ? (res.thermal.ok ? '\u2713 Thermal: ' + res.thermal.printer : '\u2717 Thermal failed: ' + res.thermal.err) : '';
+  openPreview(b.innerHTML, 'BILL PREVIEW - Bill #' + res.sale + ' - ' + thermalInfo, 'bill', res.sale);
+}
+
+function printKOT(kot, cart, order, edited) {
+  const b = document.getElementById('recBody');
+  let rows = '';
+  for (const k in cart)
+    rows += `<tr class="kotline"><td style="width:36px;text-align:center;font-size:16px">${cart[k].qty}</td><td>${cart[k].name}</td></tr>`;
+  const head = order.order_type === 'dinein' ? `Table ${order.table} | ${order.waiter}`
+              : (order.order_type + (order.customer ? ` | ${order.customer}` : ''));
+  const extra = order.order_type === 'delivery' && order.channel
+    ? `<tr><td>Channel</td><td style="text-align:right;font-weight:800">${order.channel.toUpperCase()}${order.rider ? ' - ' + order.rider : ''}</td></tr>` : '';
+  b.innerHTML = `
+    <div class="bill-ctr">
+      <img src="/static/logo_small.png" style="width:56px;border-radius:8px" alt="">
+      <div style="font-weight:900;font-size:13px">{{ shop|upper }}</div>
+      <div class="bill-sub">KITCHEN ORDER TOKEN</div>
+    </div><hr>
+    <table style="width:100%;font-size:11px">
+      <tr><td>KOT #</td><td style="text-align:right;font-weight:900;font-size:14px">${kot}${edited ? ' (EDIT / UPDATE)' : ''}</td></tr>
+      <tr><td>Time</td><td style="text-align:right">${new Date().toLocaleTimeString('en-GB')}</td></tr>
+      <tr><td>Order</td><td style="text-align:right;font-weight:700">${head.toUpperCase() || '-'}</td></tr>
+      ${extra}
+    </table><hr>
+    <table style="width:100%">${rows}</table><hr>
+    <p style="text-align:center;font-size:10px;margin:3px 0"><b>TOTAL ITEMS: ${Object.keys(cart).reduce((n,k)=>n+cart[k].qty,0)}</b> - KITCHEN SE POOCHEN</p>`;
+  document.getElementById('receipt').classList.remove('d-none');
+  openPreview(b.innerHTML, 'KOT PREVIEW - KOT #' + kot, 'kot', kot);
+}
+
+setInterval(() => {
+  document.getElementById('clock').textContent = new Date().toLocaleTimeString();
+}, 1000);
+render();        // edit/re-open flow: fill the cart on first render too
+orderDetail();
+</script>
+{% endblock %}

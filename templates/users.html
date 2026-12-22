@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block head %}<style>
+.btn.py-0.px-2{font-weight:800 !important;}
+.btn, .btn-main{font-weight:800;}
+.rbox{border:2px solid #dfe6f0;border-radius:14px;padding:12px;height:100%;}
+.rbox h6{margin-bottom:8px;}
+.rbox .form-check{margin-bottom:2px;}
+.rbox .form-check-label{font-size:.85rem;font-weight:600;color:#33475c;}
+.tbtn{font-size:.85rem;font-weight:800;}
+</style>{% endblock %}
+{% block body %}
+<div class="topbar">
+  <h4 class="m-0"><i class="bi bi-people me-2 text-primary"></i> Users, Roles &amp; Rights</h4>
+  <button class="btn btn-main btn-sm tbtn" data-bs-toggle="modal" data-bs-target="#uModal" onclick="editUser(0)">
+    <i class="bi bi-person-plus me-1"></i> New User</button>
+</div>
+<div class="card p-3 table-responsive">
+<table class="table table-hover align-middle mb-0">
+  <thead><tr><th>#</th><th>Name</th><th>Username</th><th>Role</th><th>Rights</th><th>PIN</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+  <tbody>
+  {% for u in users %}
+    <tr>
+      <td>{{ loop.index }}</td>
+      <td class="fw-bold">{{ u.name }}</td><td class="text-secondary">{{ u.username }}</td>
+      <td><span class="badge {{ 'bg-danger' if u.role=='admin' else ('bg-primary' if u.role=='manager' else 'bg-secondary') }}">{{ u.role }}</span></td>
+      <td class="small text-secondary">{{ 'Custom set (' ~ (u.npages or 0) ~ ' pages)' if u.perms_pages else {'admin':'Everything','manager':'POS+Inventory+Accounts','cashier':'POS'}[u.role] }}<br>
+        <span style="font-size:.72rem">{{ (u.nacts or 0) if u.perms_acts else 'role default' }} actions</span></td>
+      <td>{{ u.pin or '-' }}</td>
+      <td>{{ '<span class="badge bg-success">Active</span>' | safe if u.active else '<span class="badge bg-dark">Off</span>' | safe }}</td>
+      <td class="text-end">
+        <button class="btn btn-outline-primary btn-sm py-0 px-2" data-bs-toggle="modal" data-bs-target="#uModal"
+          onclick='editUser({{ u | tojson }})'><i class="bi bi-pencil-square"></i> Edit</button>
+        {% if u.id != session.uid %}
+        <a class="btn btn-outline-danger btn-sm py-0 px-2" href="{{ url_for('user_del', uid=u.id) }}"
+           onclick="return confirm('Disable this user?')"><i class="bi bi-power"></i></a>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<div class="modal fade" id="uModal"><div class="modal-dialog modal-lg"><div class="modal-content">
+  <form method="post" action="{{ url_for('user_save') }}">
+    <div class="modal-header"><h6 class="modal-title fw-bold">User Detail + Button Rights</h6>
+      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+      <input type="hidden" name="id" id="uid">
+      <div class="row g-2">
+        <div class="col-md-4"><label class="form-label small fw-bold">Full name</label>
+          <input class="form-control mb-1" name="name" id="uname2" required></div>
+        <div class="col-md-4"><label class="form-label small fw-bold">Username</label>
+          <input class="form-control mb-1" name="username" id="uuser" required autocomplete="off"></div>
+        <div class="col-md-2"><label class="form-label small fw-bold">PIN (punch)</label>
+          <input class="form-control mb-1" name="pin" id="upin" maxlength="4" autocomplete="off"></div>
+        <div class="col-md-2"><label class="form-label small fw-bold">Role</label>
+          <select class="form-select mb-1" name="role" id="urole">
+            <option value="admin">admin</option><option value="manager">manager</option>
+            <option value="cashier">cashier</option>
+          </select></div>
+        <div class="col-md-8"><label class="form-label small fw-bold">Password (khali = same rehne do)</label>
+          <input class="form-control mb-1" name="password" id="upass" type="password" autocomplete="new-password"></div>
+        <div class="col-md-4 d-flex align-items-end">
+          <div class="form-check ms-1"><input class="form-check-input" type="checkbox" name="active" id="uact">
+            <label class="form-check-label fw-bold" for="uact">Active</label></div>
+        </div>
+      </div>
+      <hr>
+      <div class="row g-2">
+        <div class="col-lg-5">
+          <div class="rbox">
+            <h6 class="fw-bold text-primary"><i class="bi bi-menu-button-wide me-1"></i> PAGES ka right (dikhega)</h6>
+            {% for p in page_set %}
+            <div class="form-check"><input class="form-check-input px-check" type="checkbox" name="ppage" value="{{ p }}" id="pp{{ p }}">
+              <label class="form-check-label" for="pp{{ p }}">{{ p|capitalize }}</label></div>
+            {% endfor %}
+            <small class="text-secondary d-block mt-1">Leave blank to use the role's default set.</small>
+          </div>
+        </div>
+        <div class="col-lg-7">
+          <div class="rbox">
+            <h6 class="fw-bold text-danger"><i class="bi bi-toggles me-1"></i> Button rights (show/hide)</h6>
+            <div class="row">
+            {% for k, label in acts.items() %}
+            <div class="col-lg-6"><div class="form-check"><input class="form-check-input" type="checkbox" name="pact" value="{{ k }}" id="pa{{ k }}">
+              <label class="form-check-label" for="pa{{ k }}">{{ label }}</label></div></div>
+            {% endfor %}
+            </div>
+            <small class="text-secondary d-block mt-1">Without the right, the button will not appear (and the server blocks it too).</small>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-main fw-bold px-4">Save User</button></div>
+  </form></div>
+</div></div>
+{% endblock %}
+{% block scripts %}
+<script>
+function editUser(p) {
+  const e = i => document.getElementById(i);
+  const obj = typeof p === 'object' && p;
+  e('uid').value   = obj ? p.id : '';
+  e('uname2').value = obj ? p.name : '';
+  e('uuser').value = obj ? p.username : '';
+  e('urole').value = obj ? p.role : 'cashier';
+  e('uact').checked = obj ? !!p.active : true;
+  e('upass').value = '';
+  e('upin').value = obj ? (p.pin || '') : '';
+  // checkboxes reset
+  document.querySelectorAll('input[name=ppage],input[name=pact]').forEach(x => x.checked = false);
+  const pp = obj && p.perms_pages ? JSON.parse(p.perms_pages) : null;
+  const pa = obj && p.perms_acts ? JSON.parse(p.perms_acts) : null;
+  const roleActs = {{ defaults_act|tojson }};
+  const roleDefault = e('urole').value;
+  const dp = (defPages[roleDefault] || []).map(x => x);
+  document.querySelectorAll('input[name=ppage]').forEach(x =>
+    x.checked = pp ? pp.includes(x.value) : dp.includes(x.value));
+  document.querySelectorAll('input[name=pact]').forEach(x =>
+    x.checked = pa ? pa.includes(x.value) : (roleActs[roleDefault] || []).includes(x.value));
+}
+const defPages = {{ def_pages|tojson }};
+document.getElementById('urole').addEventListener('change', () => {
+  // when role changes, reset checkbox defaults (only if the user did not set them)
+  if (!document.querySelectorAll('input[name=ppage]:checked').length){
+    (defPages[document.getElementById('urole').value] || []).forEach(v => {
+      const x = document.querySelector('input[name=ppage][value="'+v+'"]'); if (x) x.checked = true; });
+  }
+});
+</script>
+{% endblock %}

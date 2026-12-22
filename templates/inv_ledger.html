@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block head %}
+<style>
+.lead-th{font-size:.7rem;text-transform:uppercase;color:#6b7d92;letter-spacing:.5px;}
+.num{text-align:right;font-weight:700;}
+.tot-row{background:#0d2244;color:#fff;}
+.tot-row td{color:#f7ead0;font-weight:900;}
+.bar{height:7px;border-radius:6px;background:#e9eff5;overflow:hidden;}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#2dd4a8,#0fa87a);border-radius:6px;}
+.low{color:#c0392b;font-weight:800;}
+</style>
+{% endblock %}
+{% block body %}
+<div class="topbar">
+  <h4 class="m-0"><i class="bi bi-clipboard2-data-fill me-2 text-primary"></i>All-In-One Inventory Sheet</h4>
+  <a class="btn btn-main btn-sm" href="{{ url_for('inventory') }}"><i class="bi bi-arrow-left me-1"></i>Dashboard</a>
+</div>
+
+<form class="row g-2 mt-1 noprint" method="get">
+  <div class="col-md-4"><input class="form-control" name="q" value="{{ q }}" placeholder="Item search..."></div>
+  <div class="col-md-3"><select class="form-select" name="cat"><option value="0">All categories</option>
+    {% for cg in opts.cats %}<option value="{{ cg.id }}" {{ 'selected' if cat == cg.id }}>{{ cg.name }}</option>{% endfor %}</select></div>
+  <div class="col-md-3"><select class="form-select" name="dept"><option value="0">All departments</option>
+    {% for dp in opts.depts %}<option value="{{ dp.id }}" {{ 'selected' if dept == dp.id }}>{{ dp.name }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><button class="btn btn-main w-100"><i class="bi bi-funnel me-1"></i>Lagao</button></div>
+</form>
+
+<div class="card p-3 mt-2">
+  <div class="h6 mb-2" style="font-weight:900;color:#0d2244;">
+    Total In vs Total Out &mdash; Balance + Amount + Percent <span class="badge bg-success">1 place</span></div>
+  <div class="table-responsive">
+  <table class="table table-sm table-hover align-middle mb-0">
+    <thead><tr class="lead-th"><th>#</th><th>Code</th><th>Item</th><th>Unit</th>
+      <th class="num">Total In</th><th class="num">In (Rs)</th>
+      <th class="num">Total Out</th><th class="num">Out (Rs)</th>
+      <th class="num">Balance</th><th class="num">Avg</th><th class="num">Amount (Rs)</th>
+      <th style="min-width:130px">% of Stock</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>{{ r.code }}</td>
+        <td><b>{{ r.name }}</b><br><small class="text-secondary">{{ r.cat }} {{ r.dept and ("|" + r.dept) }}</small></td>
+        <td>{{ r.pu }}</td>
+        <td class="num">{{ "{:,.2f}".format(r.qin) }}</td>
+        <td class="num text-success">{{ "{:,.0f}".format(r.vin) }}</td>
+        <td class="num">{{ "{:,.2f}".format(r.qout) }}</td>
+        <td class="num text-danger">{{ "{:,.0f}".format(r.vout) }}</td>
+        <td class="num {{ 'low' if r.minqty and r.bal <= r.minqty }}">{{ "{:,.2f}".format(r.bal) }}</td>
+        <td class="num">{{ "{:,.1f}".format(r.avg) }}</td>
+        <td class="num">{{ "{:,.0f}".format(r.amt) }}</td>
+        <td><div class="bar"><i style="width:{{ '%.1f'|format(r.pct) if r.pct < 100 else 100 }}%"></i></div>
+            <small class="text-secondary">{{ "{:.1f}".format(r.pct) }}%</small></td>
+      </tr>
+    {% else %}<tr><td colspan="12" class="text-secondary">No data &mdash; add items + opening data.</td></tr>{% endfor %}
+    </tbody>
+    <tfoot>
+      <tr class="tot-row">
+        <td colspan="4">TOTAL</td>
+        <td class="num">{{ "{:,.2f}".format(qin) }}</td>
+        <td class="num">Rs {{ "{:,.0f}".format(tin) }}</td>
+        <td class="num">{{ "{:,.2f}".format(qout) }}</td>
+        <td class="num">Rs {{ "{:,.0f}".format(tout) }}</td>
+        <td class="num"></td><td class="num"></td>
+        <td class="num">Rs {{ "{:,.0f}".format(tot) }}</td>
+        <td>100%</td>
+      </tr>
+    </tfoot>
+  </table>
+  </div>
+</div>
+{% endblock %}

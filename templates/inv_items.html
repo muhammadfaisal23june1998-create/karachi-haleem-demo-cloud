@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block head %}
+<style>
+.stk{text-align:right;font-weight:800;}
+.lowb{color:#c0392b;}
+.modal-xl{max-width:920px;}
+.uspan{font-size:.06px;}
+</style>
+{% endblock %}
+{% block body %}
+<div class="topbar">
+  <h4 class="m-0"><i class="bi bi-boxes me-2 text-primary"></i>Raw Materials</h4>
+  <a class="btn btn-main btn-sm" href="{{ url_for('inventory') }}"><i class="bi bi-arrow-left me-1"></i>Dashboard</a>
+</div>
+<form class="input-group mb-3 mt-1" method="get">
+  <input class="form-control" name="q" value="{{ q }}" placeholder="Search (name / code)...">
+  <button class="btn btn-outline-primary"><i class="bi bi-search"></i></button>
+</form>
+<div class="card p-3">
+<table class="table table-hover align-middle mb-0">
+  <thead><tr><th>#</th><th>Code</th><th>Item</th><th>Cat / Sub</th>
+    <th>Purchase Unit (pf)</th><th>Issue Unit (ifac)</th><th>Recipe Unit (rfac)</th>
+    <th class="stk">Balance</th><th class="stk">Avg</th><th class="stk">Amount</th><th class="text-end">Actions</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td>{{ loop.index }}</td>
+      <td>{{ r.code }}</td>
+      <td><b>{{ r.name }}</b></td>
+      <td><small>{{ r.cat }}{{ (" / " + r.subcat) if r.subcat }}</small></td>
+      <td>{{ r.pu }} &times; {{ "{:g}".format(r.pf) }}</td>
+      <td>{{ r.iu }} &times; {{ "{:g}".format(r.ifac) }}</td>
+      <td>{{ r.ru }} &times; {{ "{:g}".format(r.rfac) }}</td>
+      <td class="stk {{ 'lowb' if r.minqty and r.bal <= r.minqty }}">{{ "{:,.2f}".format(r.bal) }} {{ r.pu }}</td>
+      <td class="stk">{{ "{:,.2f}".format(r.avg) }}</td>
+      <td class="stk">Rs {{ "{:,.0f}".format(r.amt) }}</td>
+      <td class="text-end">
+        <button class="btn btn-sm btn-outline-primary" onclick='editItem({{ r|tojson }})'><i class="bi bi-pencil"></i></button>
+        <a class="btn btn-sm btn-outline-danger" href="{{ url_for('inv_items_del', iid=r.id) }}" onclick="return confirm('Deactivate this item?')"><i class="bi bi-trash"></i></a>
+      </td>
+    </tr>
+  {% else %}<tr><td colspan="11" class="text-secondary">No items &mdash; add your first raw material.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+
+<!-- item add/edit modal -->
+<div class="modal fade" id="itemModal"><div class="modal-dialog modal-xl modal-dialog-centered"><div class="modal-content">
+<div class="modal-header"><h6 class="modal-title">Raw Material</h6><button class="btn-close" data-bs-dismiss="modal"></button></div>
+<form method="post" id="itemForm"><div class="modal-body row g-3">
+  <input type="hidden" name="id" id="f_id">
+  <div class="col-md-4"><label class="form-label">Code</label><input class="form-control" name="code" id="f_code" placeholder="RM-001"></div>
+  <div class="col-md-8"><label class="form-label">Name *</label><input class="form-control" name="name" id="f_name" required></div>
+  <div class="col-md-3"><label class="form-label">Category</label>
+    <select class="form-select" name="cat_id" id="f_cat"><option value="0">-</option>
+    {% for c in opts.cats %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></div>
+  <div class="col-md-3"><label class="form-label">Subcategory</label>
+    <select class="form-select" name="subcat_id" id="f_sub"><option value="0">-</option>
+    {% for s in opts.subcats %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></div>
+  <div class="col-md-3"><label class="form-label">Branch</label>
+    <select class="form-select" name="branch_id" id="f_branch"><option value="0">-</option>
+    {% for b in opts.branches %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}</select></div>
+  <div class="col-md-3"><label class="form-label">Department</label>
+    <select class="form-select" name="dept_id" id="f_dept"><option value="0">-</option>
+    {% for d in opts.depts %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></div>
+  <div class="col-md-4"><label class="form-label">Purchase Unit (PU)</label>
+    <div class="input-group"><select class="form-select" name="pu" id="f_pu">
+      {% for u in units %}<option>{{ u }}</option>{% endfor %}</select>
+      <span class="input-group-text">1 PU =</span>
+      <input class="form-control" type="number" step="any" name="pf" id="f_pf" value="1"></div>
+    <small class="text-secondary">Purchase unit ka balance-unit factor (1 bag = 50 kg &rarr; pf 50)</small></div>
+  <div class="col-md-4"><label class="form-label">Issue Unit (IU)</label>
+    <div class="input-group"><select class="form-select" name="iu" id="f_iu">
+      {% for u in units %}<option>{{ u }}</option>{% endfor %}</select>
+      <span class="input-group-text">1 IU =</span>
+      <input class="form-control" type="number" step="any" name="ifac" id="f_ifac" value="1"></div>
+    <small class="text-secondary">1 IU = kitne base units (g &rarr; kg ho to 0.001, kg &rarr; kg to 1)</small></div>
+  <div class="col-md-4"><label class="form-label">Recipe Unit (RU)</label>
+    <div class="input-group"><select class="form-select" name="ru" id="f_ru">
+      {% for u in units %}<option>{{ u }}</option>{% endfor %}</select>
+      <span class="input-group-text">1 RU =</span>
+      <input class="form-control" type="number" step="any" name="rfac" id="f_rfac" value="1"></div>
+    <small class="text-secondary">Enter recipe unit; factor converts to base (g &rarr; kg = 0.001)</small></div>
+  <div class="col-md-4"><label class="form-label">Min Quantity (re-order level)</label>
+    <input class="form-control" type="number" step="any" name="minqty" id="f_minqty" value="0"></div>
+</div>
+<div class="modal-footer"><button class="btn btn-main">Save</button></div>
+</form></div></div></div>
+
+<button class="btn btn-main noprint" style="position:fixed;right:22px;bottom:22px;border-radius:24px;padding:12px 22px;box-shadow:0 10px 24px rgba(10,122,70,.35);z-index:1050"
+  data-bs-toggle="modal" data-bs-target="#itemModal" onclick="editItem(null)"><i class="bi bi-plus-lg me-1"></i>Naya Item</button>
+
+<script>
+function editItem(x){
+  var f = document.getElementById('itemForm');
+  f.reset();
+  if(x){
+    f.id.value = x.id || '';
+    f.code.value = x.code || '';
+    f.name.value = x.name || '';
+    f.cat_id.value = x.cat_id || 0;
+    f.subcat_id.value = x.subcat_id || 0;
+    f.branch_id.value = x.branch_id || 0;
+    f.dept_id.value = x.dept_id || 0;
+    f.pu.value = x.pu || 'kg';
+    f.pf.value = x.pf || 1;
+    f.iu.value = x.iu || 'kg';
+    f.ifac.value = x.ifac || 1;
+    f.ru.value = x.ru || 'kg';
+    f.rfac.value = x.rfac || 1;
+    f.minqty.value = x.minqty || 0;
+  } else { f.id.value = ''; }
+  new bootstrap.Modal('#itemModal').show();
+}
+</script>
+{% endblock %}

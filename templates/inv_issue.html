@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block head %}
+<style>
+.grnrow{display:grid;grid-template-columns:44px 2.2fr 1.2fr 1.2fr 1.2fr 36px;gap:8px;align-items:center;padding:7px 0;}
+.grnrow select,.grnrow input{padding:.55rem .7rem;border-radius:11px;border:2px solid #dfe6f0;background:#f8fafd;font-size:.92rem;}
+.gh th{font-size:.68rem;text-transform:uppercase;color:#6b7d92;letter-spacing:.5px;}
+</style>
+{% endblock %}
+{% block body %}
+<div class="topbar">
+  <h4 class="m-0"><i class="bi bi-box-arrow-right me-2 text-primary"></i>Stock Issue &mdash; Department</h4>
+  <div>
+  <button class="btn btn-main btn-sm" data-bs-toggle="modal" data-bs-target="#addModal"><i class="bi bi-plus-lg me-1"></i>New Issue</button>
+  <a class="btn btn-main btn-sm" href="{{ url_for('inventory') }}"><i class="bi bi-arrow-left me-1"></i>Dashboard</a>
+  </div>
+</div>
+
+<div class="modal fade" id="addModal"><div class="modal-dialog modal-xl modal-dialog-centered"><div class="modal-content">
+  <div class="modal-header py-2"><h6 class="modal-title text-primary"><i class="bi bi-truck"></i> Issue stock to Kitchen / Department</h6>
+    <button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body">
+  <form method="post">
+    <div class="row g-2 mb-2">
+      <div class="col-md-3"><label class="form-label">Department</label>
+        <select class="form-select" name="dept_id"><option value="0">-</option>
+          {% for dp in opts.depts %}<option value="{{ dp.id }}">{{ dp.name }}</option>{% endfor %}</select></div>
+      <div class="col-md-3"><label class="form-label">Given to (name)</label><input class="form-control" name="towho" placeholder="Receiving person"></div>
+      <div class="col-md-6"><label class="form-label">Note</label><input class="form-control" name="note" placeholder="optional"></div>
+    </div>
+    <div class="grnrow gh" style="padding:0;border-bottom:2px solid #eef2f7;margin-bottom:6px;">
+      <b>#</b><b>Item</b><b>Balance</b><b>Qty (issue unit)</b><b>Value (auto)</b><b></b>
+    </div>
+    <div id="issrows"></div>
+    <div class="d-flex align-items-center justify-content-between mt-3">
+      <div class="h5 m-0">Total: <b id="itotal" style="color:#c0392b">Rs 0</b></div>
+      <button class="btn btn-main btn-lg"><i class="bi bi-arrow-right-square me-1"></i>Post Issue &mdash; Stock Out</button>
+    </div>
+  </form>
+  </div></div></div></div>
+
+<div class="card p-3 mt-3">
+  <h6><i class="bi bi-list-check"></i> Issue History</h6>
+  <div class="table-responsive">
+  <table class="table table-sm table-hover align-middle mb-0 gh">
+    <thead><tr><th>Time</th><th>Ref</th><th>Department</th><th>Given To</th>
+      <th class="text-end">Value</th><th>Note</th><th class="text-center">Actions</th></tr></thead>
+    <tbody>
+    {% for s in rows %}
+      <tr><td><small>{{ s.ts[:16] }}</small></td>
+          <td><b>{{ s.ref }}</b></td>
+          <td>{{ s.dname or "-" }}</td>
+          <td>{{ s.towho or "-" }}</td>
+          <td class="text-end"><b>Rs {{ "{:,.0f}".format(s.tot) }}</b></td>
+          <td><small class="text-secondary">{{ s.note }}</small></td>
+          <td class="text-center">
+            <button class="btn btn-sm btn-outline-primary me-1" data-bs-toggle="modal" data-bs-target="#editModal"
+              data-id="{{ s.id }}" data-dep="{{ s.dept_id or 0 }}" data-towho="{{ s.towho or '' }}"
+              data-note="{{ s.note or '' }}" title="Edit header"><i class="bi bi-pencil"></i></button>
+            <a class="btn btn-sm btn-outline-danger" href="{{ url_for('inv_issue_del', iid=s.id) }}" onclick="return confirm('Delete this issue? Its stock entries will also be removed.')">&#10005;</a></td></tr>
+    {% else %}<tr><td colspan="7" class="text-secondary">No issues yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+
+<div class="modal fade" id="editModal"><div class="modal-dialog modal-lg modal-dialog-centered"><div class="modal-content">
+  <div class="modal-header py-2"><h6 class="modal-title text-primary"><i class="bi bi-pencil"></i> Edit Issue Header</h6>
+    <button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <form method="post" id="editForm">
+  <div class="modal-body">
+    <div class="row g-2">
+      <div class="col-md-4"><label class="form-label">Department</label>
+        <select class="form-select" name="dept_id" id="eDep"><option value="0">-</option>
+          {% for dp in opts.depts %}<option value="{{ dp.id }}">{{ dp.name }}</option>{% endfor %}</select></div>
+      <div class="col-md-4"><label class="form-label">Given to (name)</label><input class="form-control" name="towho" id="eTo"></div>
+      <div class="col-md-4"><label class="form-label">Note</label><input class="form-control" name="note" id="eNote"></div>
+    </div>
+  </div>
+  <div class="modal-footer py-2"><button class="btn btn-main">Save Changes</button></div>
+  </form>
+</div></div></div>
+
+<script>
+document.getElementById('editModal').addEventListener('show.bs.modal', function(ev){
+  var b = ev.relatedTarget;
+  if (!b) return;
+  var f = document.getElementById('editForm');
+  f.action = '{{ url_for("inv_issue_edit", iid=0) }}'.replace('/0', '/' + b.dataset.id);
+  f.elements.dept_id.value = b.dataset.dep || '0';
+  f.elements.towho.value = b.dataset.towho || '';
+  f.elements.note.value = b.dataset.note || '';
+});
+</script>
+
+<script>
+var IDATA = {};
+var BAL = {};
+var AVG = {};
+{% for it in opts['items'] %}IDATA[{{ it.id }}] = {n: {{ it.name|tojson }}, iu: {{ it.iu|tojson }}, ifac: {{ it.ifac }}};
+{% endfor %}
+{% for r in st %}BAL[{{ r.id }}] = "{{ '{:,.2f}'.format(r.bal) }} {{ r.pu }}";
+AVG[{{ r.id }}] = {{ r.avg|round(2) }};
+{% endfor %}
+function rowHTML(){
+  var opts = '<option value="0">-- select item --</option>';
+  for(var k in IDATA){ opts += '<option value="'+k+'">'+IDATA[k].n+' ('+IDATA[k].iu+')</option>'; }
+  return '<div class="grnrow"><b>-</b>'+
+    '<select name="isel">'+opts+'</select>'+
+    '<div class="ibal">-</div>'+
+    '<input type="number" step="any" class="iqty" value="0" min="0">'+
+    '<div class="ival">Rs 0</div>'+
+    '<button type="button" class="btn btn-sm btn-outline-danger" onclick="delRow(this)">&#10005;</button></div>';
+}
+function delRow(b){ b.closest('.grnrow').remove(); renderRows(); }
+function renderRows(){
+  var rows = document.querySelectorAll('#issrows .grnrow');
+  var tot = 0;
+  rows.forEach(function(r, i){
+    r.children[0].textContent = (i+1);
+    var sel = r.querySelector('select');
+    var iid = sel.value;
+    var qin = r.querySelector('.iqty');
+    qin.name = iid ? 'iq_'+iid : 'iq_skip';
+    r.querySelector('.ibal').textContent = iid ? (BAL[iid] || '-') : '-';
+    var q = parseFloat(qin.value)||0;
+    var amt = (iid && IDATA[iid]) ? q * (IDATA[iid].ifac||1) * (AVG[iid]||0) : 0;
+    tot += amt;
+    r.querySelector('.ival').textContent = 'Rs ' + Math.round(amt);
+  });
+  document.getElementById('itotal').textContent = 'Rs ' + Math.round(tot).toLocaleString();
+}
+function addIssRow(){ var d=document.createElement('div'); d.innerHTML = rowHTML(); document.getElementById('issrows').appendChild(d.firstChild); renderRows(); }
+document.addEventListener('input', function(e){ if(e.target.classList.contains('iqty')) renderRows(); });
+document.addEventListener('change', function(e){ if(e.target.name === 'isel') renderRows(); });
+addIssRow(); addIssRow(); addIssRow();
+</script>
+{% endblock %}

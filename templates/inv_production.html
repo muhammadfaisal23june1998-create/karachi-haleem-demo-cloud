@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block head %}
+<style>.gh th{font-size:.7rem;text-transform:uppercase;color:#6b7d92;letter-spacing:.5px;}</style>
+{% endblock %}
+{% block body %}
+<div class="topbar">
+  <h4 class="m-0"><i class="bi bi-play-btn me-2 text-primary"></i>Production Cycle</h4>
+  <div>
+  <button class="btn btn-main btn-sm" data-bs-toggle="modal" data-bs-target="#addModal"><i class="bi bi-plus-lg me-1"></i>New Production</button>
+  <a class="btn btn-main btn-sm" href="{{ url_for('inventory') }}"><i class="bi bi-arrow-left me-1"></i>Dashboard</a>
+  </div>
+</div>
+
+<div class="modal fade" id="addModal"><div class="modal-dialog modal-lg modal-dialog-centered"><div class="modal-content">
+  <div class="modal-header py-2"><h6 class="modal-title text-primary"><i class="bi bi-box-arrow-in-right"></i> Produce a recipe &mdash; raw materials <b>decrease</b>, finished dish stock <b>increases</b></h6>
+    <button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body">
+  <form method="post" class="row g-2 align-items-end">
+    <div class="col-md-5">
+      <label class="form-label">Recipe</label>
+      <select class="form-select" name="recipe_id" required>
+        <option value="0">-- select recipe --</option>
+        {% for r in recs %}<option value="{{ r.id }}">{{ r.name }}{% if r.pname %} ({{ r.pname }}){% endif %} &mdash; {{ r.nln }} materials, Rs {{ "{:,.0f}".format(r.cost) }}/{{ r.ou }}</option>{% endfor %}
+      </select></div>
+    <div class="col-md-3">
+      <label class="form-label">Servings / Batches produce</label>
+      <input class="form-control" type="number" step="any" name="serve" value="1" required></div>
+    <div class="col-md-2">
+      <button class="btn btn-main w-100 btn-lg"><i class="bi bi-play-fill me-1"></i>Produce</button></div>
+    <div class="col-md-12"><small class="text-secondary">Material qty scales automatically per output unit &mdash; exactly as specified in the recipe.</small></div>
+  </form>
+  {% if not recs %}
+  <div class="alert alert-light mt-2 mb-0">Create a recipe in <a href="{{ url_for('inv_recipes') }}">Recipe Management</a> first.</div>
+  {% endif %}
+  </div></div></div></div>
+
+<div class="row g-3 mt-1">
+  <div class="col-lg-6">
+    <div class="card p-3 h-100">
+      <h6><i class="bi bi-clock-history"></i> Production History</h6>
+      <div class="table-responsive">
+      <table class="table table-sm table-hover mb-0 gh">
+        <thead><tr><th>Time</th><th>Recipe</th><th>Note</th><th class="text-end">Cost</th><th class="text-center">Actions</th></tr></thead>
+        <tbody>
+        {% for h in hist %}
+          <tr><td><small>{{ h.ts[:16] }}</small></td><td><b>{{ h.ref }}</b></td>
+          <td><small class="text-secondary">{{ h.note }}</small></td>
+          <td class="text-end"><b>Rs {{ "{:,.0f}".format(h.tot) }}</b></td>
+          <td class="text-center"><a class="btn btn-sm btn-outline-danger" href="{{ url_for('inv_prod_del', ts=h.ts, ref=h.ref, note=h.note) }}" onclick="return confirm('Delete this production run? Its stock entries will be reversed.')">&#10005;</a></td></tr>
+        {% else %}<tr><td colspan="5" class="text-secondary">No production yet.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card p-3 h-100">
+      <h6><i class="bi bi-list-check"></i> Recipes Available</h6>
+      <div class="table-responsive">
+      <table class="table table-sm table-hover mb-0 gh">
+        <thead><tr><th>Recipe</th><th>Product</th><th>Materials</th><th class="text-end">Can Make</th><th class="text-end">Cost/{{ 'batch' }}</th></tr></thead>
+        <tbody>
+        {% for r in recs %}
+          <tr><td><b>{{ r.name }}</b></td><td><small>{{ r.pname or "-" }}</small></td>
+          <td>{{ r.nln }}</td>
+          <td class="text-end"><span class="badge {{ 'bg-success' if r.cans and r.cans > 0 else 'bg-secondary' }}">{{ r.cans if r.cans is not none else '-' }}</span></td>
+          <td class="text-end"><b>Rs {{ "{:,.0f}".format(r.cost) }}</b></td></tr>
+        {% else %}<tr><td colspan="5" class="text-secondary">No recipes.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

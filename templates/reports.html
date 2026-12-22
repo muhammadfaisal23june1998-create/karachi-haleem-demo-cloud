@@ -1,0 +1,353 @@
+{% extends "base.html" %}
+{% block head %}<style>
+.rp th{white-space:nowrap;}
+.rptbar{position:absolute;top:10px;right:12px;display:flex;gap:6px;}
+.rptbar button{border:2px solid #dfe6f0;background:#fff;border-radius:9px;font-size:.72rem;
+ font-weight:800;padding:3px 10px;color:#33506e;display:flex;align-items:center;gap:4px;
+ transition:.12s;cursor:pointer;}
+.rptbar button i{font-size:.8rem;}
+.rptbar button:hover{background:#0d2244;border-color:#0d2244;color:#f5e642;transform:translateY(-1px);}
+.rptbar button.pr:hover{background:#22405e;}
+.rptbar button.xl:hover{background:#188038;border-color:#188038;color:#fff;}
+.card.p-3{position:relative;}
+/* reading-friendly softer numbers */
+.totline td{font-weight:800;}
+@media print{.noprint{display:none}.main{margin:0}body{background:#fff}.card{border:1px solid #ccc;box-shadow:none}
+ .card:hover{transform:none}}
+</style>{% endblock %}
+{% block body %}
+<div class="topbar">
+  <h4 class="m-0"><i class="bi bi-clipboard-data me-2 text-primary"></i> Reports</h4>
+  <div class="d-flex gap-2 noprint">
+    <button class="btn btn-outline-primary btn-sm px-3" onclick="window.print()"><i class="bi bi-printer me-1"></i> Print All</button>
+    <button class="btn btn-main btn-sm px-3" onclick="rptAll('pdf')"><i class="bi bi-file-earmark-pdf me-1"></i> PDF All</button>
+    <button class="btn btn-outline-primary btn-sm px-3" onclick="rptAll('xls')"><i class="bi bi-file-earmark-excel me-1"></i> Excel All</button>
+  </div>
+</div>
+<form class="row g-2 align-items-end mb-3 noprint">
+  <div class="col-md-3"><label class="form-label small">From</label>
+    <input class="form-control" type="date" name="frm" value="{{ frm }}"></div>
+  <div class="col-md-3"><label class="form-label small">To</label>
+    <input class="form-control" type="date" name="to" value="{{ to }}"></div>
+  <div class="col-md-2"><button class="btn btn-main w-100"><i class="bi bi-arrow-repeat me-1"></i> Chalao</button></div>
+</form>
+
+<div class="row g-3">
+  <div class="col-lg-3 col-md-6"><div class="card p-3">
+    <div class="text-secondary small">Sale ({% if frm==to %}Today{% else %}Range{% endif %})</div><h3 class="mb-0">Rs {{ '%.0f'|format(tot.amt) }}</h3>
+    <div class="text-secondary small">{{ tot.bills }} bills | {{ refd.n }} refund Rs {{ '%.0f'|format(refd.amt) }}</div></div></div>
+  <div class="col-lg-3 col-md-6"><div class="card p-3">
+    <div class="text-secondary small">Profit</div><h3 class="mb-0">Rs {{ '%.0f'|format(tot.profit) }}</h3>
+    <div class="text-secondary small">Discount Rs {{ '%.0f'|format(tot.disc) }}</div></div></div>
+  <div class="col-lg-3 col-md-6"><div class="card p-3">
+    <div class="text-secondary small">Cash (drawar me)</div><h3 class="mb-0">Rs {{ '%.0f'|format(cash) }}</h3>
+    <div class="text-secondary small">Purchases Rs {{ '%.0f'|format(pur) }} | Expenses Rs {{ '%.0f'|format(exp) }}</div></div></div>
+  <div class="col-lg-3 col-md-6"><div class="card p-3">
+    <div class="text-secondary small">Net (Cash - Purch - Exp)</div><h3 class="mb-0">Rs {{ '%.0f'|format(cash-pur-exp) }}</h3></div></div>
+</div>
+
+<div class="row g-3 mt-1">
+  <div class="col-lg-4"><div class="card p-3 h-100">
+    <h6>Payment Method</h6>
+    <table class="table table-sm table-striped mb-0"><thead><tr><th>Method</th><th>Bills</th><th>Amount</th></tr></thead>
+    <tbody>{% for m in bym %}<tr class="rp"><td><span class="badge bg-danger">{{ m.method|upper }}</span></td>
+      <td>{{ m.n }}</td><td>Rs {{ '%.0f'|format(m.amt) }}</td></tr>
+    {% else %}<tr><td colspan="3" class="text-secondary">No data.</td></tr>{% endfor %}</tbody></table>
+  </div></div>
+  <div class="col-lg-4"><div class="card p-3 h-100">
+    <h6>Waiter ke hisaab se</h6>
+    <table class="table table-sm table-striped mb-0"><thead><tr><th>Waiter</th><th>Bills</th><th>Sale</th></tr></thead>
+    <tbody>{% for w in byw %}<tr><td>{{ w.w }}</td><td>{{ w.n }}</td><td>Rs {{ '%.0f'|format(w.amt) }}</td></tr>
+    {% else %}<tr><td colspan="3" class="text-secondary">No data.</td></tr>{% endfor %}</tbody></table>
+  </div></div>
+  <div class="col-lg-4"><div class="card p-3 h-100">
+    <h6>Category ke hisaab se</h6>
+    <div style="max-height:320px;overflow:auto">
+    <table class="table table-sm table-striped mb-0"><thead><tr><th>Category</th><th>Qty</th><th>Sale</th></tr></thead>
+    <tbody>{% for x in bycat %}<tr><td>{{ x.ct or 'Other' }}</td><td>{{ '%.0f'|format(x.q) }}</td><td>Rs {{ '%.0f'|format(x.amt) }}</td></tr>
+    {% else %}<tr><td colspan="3" class="text-secondary">No data.</td></tr>{% endfor %}</tbody></table>
+    </div>
+  </div></div>
+</div>
+
+<div class="row g-3 mt-1">
+  <div class="col-lg-7"><div class="card p-3">
+    <h6>By day (range)</h6>
+    <table class="table table-sm table-striped mb-0"><thead><tr><th>Day</th><th>Bills</th><th>Sale</th><th>Profit</th></tr></thead>
+    <tbody>{% for dt in day %}<tr><td>{{ dt.dt }}</td><td>{{ dt.n }}</td><td>Rs {{ '%.0f'|format(dt.amt) }}</td>
+      <td class="text-warning">Rs {{ '%.0f'|format(dt.pr) }}</td></tr>
+    {% else %}<tr><td colspan="4" class="text-secondary">No data.</td></tr>{% endfor %}</tbody></table>
+  </div></div>
+  <div class="col-lg-5"><div class="card p-3">
+    <h6><i class="bi bi-clock-history me-1"></i> By hours</h6>
+    <table class="table table-sm table-striped mb-0"><thead><tr><th>Hour</th><th>Bills</th><th>Sale</th><th></th></tr></thead>
+    <tbody>{% for hv in byh %}<tr><td>{{ hv.h }}:00</td><td>{{ hv.n }}</td><td>Rs {{ '%.0f'|format(hv.amt) }}</td>
+      <td><div class="progress" style="height:6px"><div class="progress-bar bg-danger"
+        style="width:{{ ((hv.amt / hmax) * 100)|round|int }}%"></div></div></td></tr>
+    {% else %}<tr><td colspan="4" class="text-secondary">No data.</td></tr>{% endfor %}</tbody></table>
+  </div></div>
+</div>
+
+<div class="row g-3 mt-1">
+  <div class="col-lg-12"><div class="card p-3">
+    <h6><i class="bi bi-truck me-2 text-primary"></i> Delivery Channel (Foodpanda / Online / Restaurant)</h6>
+    <table class="table table-sm table-striped mb-0"><thead><tr><th>Channel</th><th>Orders</th><th>Amount</th></tr></thead>
+    <tbody>{% for c in bych %}<tr><td><span class="badge {{ 'bg-danger' if c.ch=='foodpanda' else ('bg-warning text-dark' if c.ch=='website' else 'bg-primary') }}">{{ c.ch|upper }}</span></td>
+      <td>{{ c.n }}</td><td>Rs {{ '%.0f'|format(c.amt) }}</td></tr>
+    {% else %}<tr><td colspan="3" class="text-secondary">No delivery data in this range.</td></tr>{% endfor %}</tbody></table>
+  </div></div>
+</div>
+
+<div class="row g-3 mt-1">
+  <div class="col-lg-12"><div class="card p-3">
+    <h6><i class="bi bi-shop-window me-2 text-primary"></i> Counter-wise Sales (bills per counter)</h6>
+    <table class="table table-sm table-striped mb-0">
+      <thead><tr><th>Counter</th><th>Bills</th><th>Sales</th><th>Profit</th>
+        <th>Cash</th><th>Card</th><th>Other</th></tr></thead>
+      <tbody>
+      {% for t in byctr %}
+        <tr><td><b>{{ t.cname }}</b></td><td>{{ t.n }}</td>
+          <td class="fw-bold">Rs {{ '{:,.0f}'.format(t.amt) }}</td>
+          <td class="text-warning">Rs {{ '{:,.0f}'.format(t.profit) }}</td>
+          <td>Rs {{ '{:,.0f}'.format(t.cash) }}</td>
+          <td>Rs {{ '{:,.0f}'.format(t.card) }}</td>
+          <td>Rs {{ '{:,.0f}'.format(t.other) }}</td></tr>
+      {% else %}<tr><td colspan="7" class="text-secondary">No sales in this range.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div></div>
+</div>
+
+<div class="row g-3 mt-1">
+  <div class="col-lg-4"><div class="card p-3 h-100">
+    <h6><i class="bi bi-bicycle me-2 text-primary"></i> Rider Report (delivery)</h6>
+    <table class="table table-sm table-striped mb-0"><thead><tr><th>Rider</th><th>Orders</th><th>Amount</th></tr></thead>
+    <tbody>{% for r in byr %}{% if r.r != '-' %}<tr><td>{{ r.r }}</td><td>{{ r.n }}</td><td>Rs {{ '%.0f'|format(r.amt) }}</td></tr>{% endif %}
+    {% else %}<tr><td colspan="3" class="text-secondary">No rider data.</td></tr>{% endfor %}</tbody></table>
+  </div></div>
+  <div class="col-lg-4"><div class="card p-3 h-100">
+    <h6><i class="bi bi-hourglass-split me-2 text-warning"></i> Pending Orders Summary (live KOT)</h6>
+    <div class="text-center my-2"><span class="display-6 fw-bold text-warning">{{ pend }}</span>
+      <div class="text-secondary small">pending orders now in the kitchen</div></div>
+    <div class="text-center"><span class="fs-5 fw-bold">{{ '%.2f'|format(pqty) }} items</span>
+      <div class="text-secondary small">all pending worth: Rs {{ '%.0f'|format(pyt) }}</div></div>
+  </div></div>
+  <div class="col-lg-4"><div class="card p-3 h-100">
+    <h6><i class="bi bi-trash3 me-2 text-danger"></i> Delete / Refund Orders Rpt</h6>
+    <div style="max-height:280px;overflow:auto">
+    <table class="table table-sm mb-0"><thead><tr><th>Time</th><th>Kaam</th><th>Detail</th><th>User</th></tr></thead>
+    <tbody>{% for x in dels %}<tr>
+      <td class="small">{{ x.ts }}</td>
+      <td><span class="badge {{ 'bg-danger' if 'delete' in x.kind else 'bg-warning text-dark' }}">{{ x.kind.replace('_',' ') }}</span></td>
+      <td class="small">{{ x.detail }}</td><td class="small">{{ x.who }}</td></tr>
+    {% else %}<tr><td colspan="4" class="text-secondary">No deletes/refunds in this range.</td></tr>{% endfor %}</tbody></table>
+    </div>
+  </div></div>
+</div>
+
+<div class="row g-3 mt-1">
+  <div class="col-lg-6"><div class="card p-3">
+    <h6><i class="bi bi-list-ol me-2 text-primary"></i> Item Sale Summary (qty + amount)</h6>
+    <div style="max-height:330px;overflow:auto">
+    <table class="table table-sm table-striped mb-0"><thead><tr><th>Item</th><th>Qty</th><th>Sale</th><th>Cost</th><th>Margin</th></tr></thead>
+    <tbody>{% for i in items %}<tr><td>{{ i.nm }}</td><td>{{ '%.0f'|format(i.q) }}</td>
+      <td>Rs {{ '%.0f'|format(i.amt) }}</td><td>Rs {{ '%.0f'|format(i.cost) }}</td>
+      <td class="text-success">Rs {{ '%.0f'|format(i.amt - i.cost) }}</td></tr>
+    {% else %}<tr><td colspan="5" class="text-secondary">No data.</td></tr>{% endfor %}</tbody></table>
+    </div>
+  </div></div>
+  <div class="col-lg-6"><div class="card p-3">
+    <h6><i class="bi bi-gift me-2 text-danger"></i> FOC Report</h6>
+    <div class="d-flex gap-3 mb-2">
+      <div><div class="text-secondary small">FOC bills</div><h3 class="m-0">{{ foc.n }}</h3></div>
+      <div><div class="text-secondary small">FOC amount</div><h3 class="m-0 text-danger">Rs {{ '%.0f'|format(foc.amt) }}</h3></div>
+    </div>
+    <div style="max-height:250px;overflow:auto">
+    <table class="table table-sm mb-0"><thead><tr><th>Item</th><th>Qty</th><th>Amount</th></tr></thead>
+    <tbody>{% for i in focitems %}<tr><td>{{ i.nm }}</td><td>{{ '%.0f'|format(i.q) }}</td><td>Rs {{ '%.0f'|format(i.amt) }}</td></tr>
+    {% else %}<tr><td colspan="3" class="text-secondary">No FOC in this range.</td></tr>{% endfor %}</tbody></table>
+    </div>
+  </div></div>
+</div>
+
+<div class="row g-3 mt-1">
+  <div class="col-lg-6"><div class="card p-3">
+    <h6><i class="bi bi-tag me-2 text-warning"></i> Discount Detail</h6>
+    <div style="max-height:300px;overflow:auto">
+    <table class="table table-sm table-striped mb-0"><thead><tr><th>Bill#</th><th>Time</th><th>Type</th><th>Waiter</th><th>Disc</th><th>Total</th></tr></thead>
+    <tbody>{% for x in dd %}<tr><td>#{{ x.id }}</td><td class="small">{{ x.ts }}</td>
+      <td><span class="badge bg-secondary">{{ 'percent' if x.disc_pct else 'amount' }}</span></td><td>{{ x.w }}</td>
+      <td class="text-warning">Rs {{ '%.0f'|format(x.discount) }}</td><td>Rs {{ '%.0f'|format(x.total) }}</td></tr>
+    {% else %}<tr><td colspan="6" class="text-secondary">No discount given.</td></tr>{% endfor %}</tbody></table>
+    </div>
+  </div></div>
+  <div class="col-lg-3"><div class="card p-3 h-100">
+    <h6><i class="bi bi-tags me-2 text-warning"></i> Discount Summary</h6>
+    <div class="text-center my-2"><h3 class="m-0 text-warning">Rs {{ '%.0f'|format(dsum.amt) }}</h3>
+      <div class="text-secondary small">discount applied on {{ dsum.n }} bills
+        ({{ ((dsum.amt / tot.amt * 100) if tot.amt else 0)|round(1) }}% of sales)</div></div>
+  </div></div>
+  {% if splits %}
+  <div class="col-lg-3"><div class="card p-3 h-100">
+    <h6><i class="bi bi-grid-3x2-gap me-2 text-info"></i> Split Payments</h6>
+    <div class="d-flex gap-3 mb-2">
+      <div><div class="text-secondary small">Split bills</div><h3 class="m-0">{{ splits | map(attribute='sid') | unique | list | length }}</h3></div>
+      <div><div class="text-secondary small">Total parts</div><h3 class="m-0 text-info">Rs {{ '%.0f'|format(splits | sum(attribute='amount')) }}</h3></div>
+    </div>
+    <div style="max-height:250px;overflow:auto">
+    <table class="table table-sm mb-0"><thead><tr><th>Bill#</th><th>Part</th><th class="text-end">Amount</th></tr></thead>
+    <tbody>{% for x in splits %}<tr><td>#{{ x.sid }}</td>
+      <td><span class="badge bg-info">{{ x.method }}</span></td>
+      <td class="text-end">Rs {{ '%.2f'|format(x.amount) }}</td></tr>
+    {% endfor %}</tbody></table>
+    </div>
+  </div></div>
+  {% endif %}
+  <div class="col-lg-3"><div class="card p-3 h-100">
+    <h6><i class="bi bi-cash-coin me-2 text-primary"></i> Petty Cash Detail</h6>
+    <div style="max-height:250px;overflow:auto">
+    <table class="table table-sm mb-0"><thead><tr><th>Time</th><th>Title</th><th>Rs</th><th>By</th></tr></thead>
+    <tbody>{% for e in exps %}<tr><td class="small">{{ e.ts }}</td><td>{{ e.title }}</td>
+      <td>Rs {{ '%.0f'|format(e.amount) }}</td><td class="small">{{ e.who }}</td></tr>
+    {% else %}<tr><td colspan="4" class="text-secondary">No expenses.</td></tr>{% endfor %}</tbody></table>
+    </div>
+  </div></div>
+</div>
+
+<div class="row g-3 mt-1">
+  <div class="col-lg-6"><div class="card p-3">
+    <h6><i class="bi bi-bar-chart-line me-2 text-primary"></i> Item Comparison (pichla aisa hi range)</h6>
+    <div style="max-height:330px;overflow:auto">
+    <table class="table table-sm table-striped mb-0">
+      <thead><tr><th>Item</th><th>Qty</th><th>Prev</th><th>Diff</th><th>Now Rs</th><th>Prev Rs</th></tr></thead>
+      <tbody>{% for c in comp %}<tr><td>{{ c.nm }}</td>
+        <td>{{ '%.0f'|format(c.q) }}</td><td class="text-secondary">{{ '%.0f'|format(c.pq) }}</td>
+        <td class="{{ 'text-success' if (c.q - c.pq) >= 0 else 'text-danger' }}">{{ '+' if (c.q - c.pq) >= 0 else '' }}{{ '%.0f'|format(c.q - c.pq) }}</td>
+        <td>Rs {{ '%.0f'|format(c.a) }}</td><td class="text-secondary">Rs {{ '%.0f'|format(c.pa) }}</td></tr>
+      {% else %}<tr><td colspan="6" class="text-secondary">No comparison data.</td></tr>{% endfor %}</tbody></table>
+    </div>
+  </div></div>
+  <div class="col-lg-6">
+    <div class="row g-3">
+      <div class="col-lg-6"><div class="card p-3 h-100">
+        <h6><i class="bi bi-basket me-2 text-danger"></i> Food Cost Report</h6>
+        <div class="text-center my-2"><h3 class="m-0 text-danger">Rs {{ '%.0f'|format(fc.c) }}</h3>
+          <div class="text-secondary small">items ka cost (buy price)</div></div>
+        <div class="text-center"><span class="fs-4 fw-bold">{{ ((fc.c / fc.s * 100) if fc.s else 0)|round(1) }}%</span>
+          <div class="text-secondary small">food cost on sales (target &lt; 40%)</div></div>
+      </div></div>
+      <div class="col-lg-6"><div class="card p-3 h-100">
+        <h6><i class="bi bi-graph-up-arrow me-2 text-success"></i> Profit &amp; Loss (P&amp;L)</h6>
+        <table class="table table-sm mb-0">
+          <tr><td>Gross Sale</td><td class="text-end">Rs {{ '%.0f'|format(tot.amt) }}</td></tr>
+          <tr><td>Discounts</td><td class="text-end text-warning">- Rs {{ '%.0f'|format(tot.disc) }}</td></tr>
+          <tr><td>Item Cost (COGS)</td><td class="text-end text-danger">- Rs {{ '%.0f'|format(fc.c) }}</td></tr>
+          <tr class="fw-bold"><td>Gross Profit</td><td class="text-end text-success">Rs {{ '%.0f'|format(tot.amt - tot.disc - fc.c) }}</td></tr>
+          <tr><td>Expenses</td><td class="text-end text-danger">- Rs {{ '%.0f'|format(exp) }}</td></tr>
+          <tr class="fw-bold border-top"><td>NET P&amp;L</td><td class="text-end {{ 'text-success' if (tot.amt - tot.disc - fc.c - exp) >= 0 else 'text-danger' }}">Rs {{ '%.0f'|format(tot.amt - tot.disc - fc.c - exp) }}</td></tr>
+        </table>
+      </div></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const RFRM = '{{ frm }}', RTO = '{{ to }}';
+const RSHOP = {{ (shop|tojson) }};
+const RDATE = RFRM === RTO ? RFRM : (RFRM + '_to_' + RTO);
+
+/* ---- add a (Print | PDF | Excel) bar to every report card ---- */
+document.querySelectorAll('.main div.card').forEach(function(card){
+  const h6 = card.querySelector('h6');
+  if (!h6) return;
+  const t = h6.textContent.trim();
+  const bar = document.createElement('div');
+  bar.className = 'rptbar noprint';
+  bar.innerHTML = '<button class="pr" title="Print"><i class="bi bi-printer"></i>Print</button>' +
+    '<button class="pdf" title="Save PDF"><i class="bi bi-file-earmark-pdf"></i>PDF</button>' +
+    '<button class="xl" title="Save Excel"><i class="bi bi-file-earmark-excel"></i>Excel</button>';
+  bar.querySelector('.pr').onclick  = function(){ rptPrint(t, card); };
+  bar.querySelector('.pdf').onclick = function(){ rptPDF(t, cleanCard(card)); };
+  bar.querySelector('.xl').onclick  = function(){ rptXLS(t, cleanCard(card)); };
+  card.appendChild(bar);
+});
+
+function cleanCard(card){
+  const c = card.cloneNode(true);
+  c.querySelectorAll('.rptbar,.noprint,canvas').forEach(x => x.remove());
+  c.style.transform = '';
+  return c;
+}
+function fName(t, ext){ return RSHOP + ' - ' + t + ' - ' + RDATE + '.' + ext; }
+
+/* ---- Print: only this section in the popup ---- */
+function rptPrint(title, card){
+  const w = window.open('', '_blank', 'width=860,height=700');
+  if (!w) { alert('Popups blocked - allow popups in the browser.'); return; }
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${title}</title>
+<style>
+body{font-family:'Segoe UI',sans-serif;color:#1d2b3a;font-size:12px;margin:14px}
+.card{border:1px solid #dfe6f0;border-radius:12px;padding:14px}
+h6{font-weight:800;color:#0d2244;border-bottom:2px solid #eee;padding-bottom:6px;margin:0 0 10px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:.72rem;text-transform:uppercase;letter-spacing:.5px;color:#555;border-bottom:2px solid #dfe6f0;padding:6px 8px}
+td{padding:6px 8px;border-bottom:1px solid #f0f3f7}
+.brand{text-align:center;margin-bottom:10px;font-weight:800}
+.brand img{height:52px;border-radius:8px}
+.range{text-align:center;font-size:11px;color:#555;margin-bottom:8px}
+@media print{body{margin:0}}
+</style></head><body>
+<div class="brand"><img src="/static/logo.png">${RSHOP}</div>
+<div class="range">${RFRM} se ${RTO} tak</div>
+${card.outerHTML}
+</body></html>`);
+  w.document.close();
+  w.focus();
+  setTimeout(() => { w.print(); }, 400);
+}
+
+/* ---- PDF: server Edge headless se file ------------------- */
+async function rptPDF(title, card){
+  alert('Please wait: PDF is being created - it is being saved to the Reports folder...');
+  try{
+    const r = await fetch('/report_pdf', {method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({html: card.outerHTML, title: RSHOP + ' - ' + title})});
+    const ct = (r.headers.get('content-type') || '');
+    if (ct.indexOf('json') >= 0){ const j = await r.json(); alert(j.err || j); return; }
+    const blob = await r.blob();
+    saveBlob(blob, fName(title, 'pdf'));
+    alert('PDF saved - also stored in the Reports folder:\nC:\\Users\\FAISAL YGEN\\RMS\\Reports');
+  }catch(e){ alert('PDF could not be created: ' + e); }
+}
+
+/* ---- Excel: HTML-table .xls client side ------------------ */
+function rptXLS(title, card){
+  const doc = '<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8">' +
+    '<style>td,th{border:1px solid #999;font-family:Segoe UI;font-size:12px}</style></head><body>' +
+    '<h3>' + RSHOP + ' - ' + title + ' (' + RDATE + ')</h3>' + card.innerHTML + '</body></html>';
+  saveBlob(new Blob(['\ufeff', doc], {type:'application/vnd.ms-excel'}), fName(title, 'xls'));
+}
+function saveBlob(blob, name){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+}
+
+/* ---- All buttons: all cards in one file ----------------- */
+function rptAll(kind){
+  const cards = [];
+  document.querySelectorAll('.main div.card').forEach(function(card){
+    if (card.querySelector('h6')) cards.push(cleanCard(card));
+  });
+  if (!cards.length){ alert('No report card found.'); return; }
+  const wrap = document.createElement('div');
+  cards.forEach(c => { const d = document.createElement('div'); d.style.marginBottom='14px'; d.innerHTML = c.outerHTML; wrap.appendChild(d); });
+  if (kind === 'pdf') rptPDF('Full Report', wrap);
+  else rptXLS('Full Report', wrap);
+}
+</script>
+{% endblock %}

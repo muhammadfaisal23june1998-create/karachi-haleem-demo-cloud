@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block head %}<style>
+.kotline td{padding:3px 0;border-bottom:1px dashed #d7e1ef;font-size:.86rem;}
+.billline td{padding:3px 0;font-size:12px;border-bottom:1px dotted #ccc;}
+.pt{display:flex;justify-content:space-between;gap:6px;align-items:center;}
+.badge-ok{background:#e8f5e9;color:#188038;font-weight:800;}
+</style>{% endblock %}
+{% block body %}
+<div class="topbar">
+  <h4 class="m-0"><i class="bi bi-printer me-2 text-primary"></i> Print Center</h4>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-primary btn-sm px-3" href="{{ url_for('pos') }}"><i class="bi bi-cart4 me-1"></i> POS</a>
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- pending KOTs -->
+  <div class="col-lg-6"><div class="card p-3 h-100">
+    <h6><i class="bi bi-arrow-clockwise me-2 text-danger"></i> Pending Kitchen Orders (KOT)</h6>
+    <div style="max-height:62vh;overflow:auto">
+    <table class="table table-sm table-hover mb-0 align-middle">
+      <thead><tr><th>KOT #</th><th>When</th><th>Type / Table</th><th>Items</th><th class="text-end">Reprint</th></tr></thead>
+      <tbody>
+      {% for k in kots %}
+        <tr>
+          <td class="fw-bold">#{{ k.id }}</td>
+          <td class="small">{{ k.ts[:16] }}</td>
+          <td class="small">{{ (k.order_type or '').upper() }}{% if k.table_no %} - T{{ k.table_no }}{% endif %}{% if k.customer %} - {{ k.customer }}{% endif %}</td>
+          <td class="small">
+            {% for it in k.its[:6] %}{{ it.qty }}× {{ it.name }}{% if not loop.last %}, {% endif %}{% endfor %}
+            {% if k.its|length > 6 %} +{{ k.its|length - 6 }} more{% endif %}
+          </td>
+          <td class="text-end">
+            <button class="btn btn-sm btn-outline-primary py-0 px-2" onclick="pvKot({{ k.id }})" title="Big preview screen">
+              <i class="bi bi-eye"></i></button>
+            <button class="btn btn-sm btn-main py-0 px-2" onclick="rpKot({{ k.id }}, this)" title="Send again to department printers">
+              <i class="bi bi-printer me-1"></i>Thermal</button>
+          </td>
+        </tr>
+      {% else %}<tr><td colspan="5" class="text-secondary text-center py-3">No pending KOTs — all orders settled.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </div></div>
+
+  <!-- recent bills -->
+  <div class="col-lg-6"><div class="card p-3 h-100">
+    <h6><i class="bi bi-receipt me-2 text-success"></i> Recent Bills (last 40)</h6>
+    <div style="max-height:62vh;overflow:auto">
+    <table class="table table-sm table-hover mb-0 align-middle">
+      <thead><tr><th>Bill #</th><th>When</th><th>Method</th><th class="text-end">Total</th><th class="text-end">Reprint</th></tr></thead>
+      <tbody>
+      {% for b in bills %}
+        <tr>
+          <td class="fw-bold">#{{ b.id }}</td>
+          <td class="small">{{ b.ts[:16] }}</td>
+          <td class="small text-uppercase">{{ b.method }}</td>
+          <td class="text-end fw-bold">{{ '%.0f'|format(b.total) }}</td>
+          <td class="text-end">
+            <button class="btn btn-sm btn-outline-primary py-0 px-2" onclick="pvBill({{ b.id }})" title="Big preview screen">
+              <i class="bi bi-eye"></i></button>
+            <button class="btn btn-sm btn-main py-0 px-2" onclick="rpBill({{ b.id }}, this)" title="Send again to default thermal printer">
+              <i class="bi bi-printer me-1"></i>Thermal</button>
+          </td>
+        </tr>
+      {% else %}<tr><td colspan="5" class="text-secondary text-center py-3">No sales yet.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </div></div>
+</div>
+
+<div class="toast-container position-fixed bottom-0 end-0 p-3" id="ptToast" style="z-index:2000"></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const SHOPV = {{ (shop|tojson) }};
+function pvKot(pid) {
+  fetch('/api/preview/kot/' + pid).then(r => r.json()).then(res => {
+    if (!res.ok) { _toast(res.err || 'KOT not found', false); return; }
+    const o = res.order;
+    const rows = res.items.map(i =>
+      `<tr class="kotline"><td style="width:36px;text-align:center;font-size:16px">${i.qty}</td><td>${i.name}</td></tr>`).join('');
+    const head = o.order_type === 'dinein'
+      ? `Table ${o.table_no || '-'} | ${o.waiter || '-'}`
+      : (o.order_type + (o.customer ? ' | ' + o.customer : ''));
+    openPreview(`<div class="bill-ctr">
+        <img src="/static/logo_small.png" style="width:56px;border-radius:8px" alt="">
+        <div style="font-weight:900;font-size:13px">${SHOPV.toUpperCase()}</div>
+        <div class="bill-sub">KITCHEN ORDER TOKEN</div></div><hr>
+      <table style="width:100%;font-size:11px">
+        <tr><td>KOT #</td><td style="text-align:right;font-weight:900;font-size:14px">#${o.id}</td></tr>
+        <tr><td>Order</td><td style="text-align:right;font-weight:700">${head}</td></tr>
+        <tr><td>Time</td><td style="text-align:right">${o.ts || ''}</td></tr></table><hr>
+      <table style="width:100%">${rows}</table><hr>
+      <p style="text-align:center;font-size:10px;margin:3px 0"><b>TOTAL ITEMS: ${res.items.reduce((n,i)=>n+(i.qty||0),0)}</b></p>`,
+      'KOT PREVIEW - KOT #' + pid, 'kot', pid);
+  });
+}
+function pvBill(sid) {
+  fetch('/api/preview/bill/' + sid).then(r => r.json()).then(res => {
+    if (!res.ok) { _toast(res.err || 'Bill not found', false); return; }
+    const s = res.sale;
+    let sub = 0;
+    const rows = res.items.map(i => { const a = (i.qty || 0) * (i.price || 0); sub += a;
+      return `<tr class="billline"><td style="font-weight:800">${i.name}<br><span style="font-size:10px">${i.qty} x ${Number(i.price).toFixed(0)}</span></td>
+        <td style="text-align:right;font-weight:800">${a.toFixed(2)}</td></tr>`; }).join('');
+    const pays = res.pays.map(p =>
+      `<tr class="billline"><td>PAID ${(p.method || '').toUpperCase()}</td>
+       <td style="text-align:right">${Number(p.amount).toFixed(2)}</td></tr>`).join('');
+    openPreview(`<div class="bill-ctr">
+        <img src="/static/logo_small.png" style="width:56px;border-radius:8px" alt="">
+        <div style="font-weight:900;font-size:13px">${SHOPV.toUpperCase()}</div>
+        <div class="bill-sub">CUSTOMER BILL</div></div><hr>
+      <table style="width:100%;font-size:11px">
+        <tr><td>Bill #</td><td style="text-align:right;font-weight:800">#${s.id}</td></tr>
+        <tr><td>Date</td><td style="text-align:right">${s.ts || ''}</td></tr>
+        <tr><td>Type</td><td style="text-align:right;font-weight:700">${(s.order_type || '').toUpperCase()}${s.table_no ? ' | T' + s.table_no : ''}</td></tr></table><hr>
+      <table style="width:100%">${rows}</table><hr>
+      <table style="width:100%;font-size:12px">
+        <tr><td>Sub total</td><td style="text-align:right">${sub.toFixed(2)}</td></tr>
+        ${s.discount ? `<tr><td>Discount</td><td style="text-align:right">-${Number(s.discount).toFixed(2)}</td></tr>` : ''}
+        ${pays}
+        <tr style="font-size:16px;font-weight:900;border-top:2px solid #000"><td>TOTAL</td><td style="text-align:right">Rs ${Number(s.total).toFixed(2)}</td></tr></table><hr>
+      <p class="bill-ctr" style="font-size:10px;margin:4px 0">Thank you! Please visit again.<br>Software by <b>NEXORA TECHNOLOGIES</b><br>Sale/License: 0311-1242123</p>`,
+      'BILL PREVIEW - Bill #' + sid, 'bill', sid);
+  });
+}
+function _toast(txt, ok) {
+  const el = document.createElement('div');
+  el.className = 'toast align-items-center border-0 show';
+  el.setAttribute('role', 'alert');
+  el.innerHTML = '<div class="toast-body fw-bold ' + (ok ? 'bg-success text-white' : 'bg-danger text-white') + '">' + txt + '</div>';
+  document.getElementById('ptToast').appendChild(el);
+  setTimeout(() => el.remove(), 6000);
+}
+function rpKot(pid, btn) {
+  btn.disabled = true;
+  fetch('/api/print/kot/' + pid, {method: 'POST'}).then(r => r.json()).then(res => {
+    const lines = (res.prints || []).map(p => (p.ok ? '\u2713 ' : '\u2717 ') + p.dept + ' -> ' + p.printer);
+    const bad = (res.prints || []).some(p => !p.ok);
+    _toast('KOT #' + pid + ':<br>' + lines.join('<br>'), !bad);
+  }).catch(() => _toast('KOT print failed', false)).finally(() => btn.disabled = false);
+}
+function rpBill(sid, btn) {
+  btn.disabled = true;
+  fetch('/api/print/bill/' + sid, {method: 'POST'}).then(r => r.json()).then(res => {
+    _toast(res.ok ? ('Bill #' + sid + ' \u2192 ' + res.printer) : ('Bill print failed: ' + (res.err || '')), res.ok);
+  }).catch(() => _toast('Bill print failed', false)).finally(() => btn.disabled = false);
+}
+</script>
+{% endblock %}

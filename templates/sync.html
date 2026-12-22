@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="topbar">
+  <h4 class="m-0"><i class="bi bi-arrow-left-right me-2 text-danger"></i> Branch Sync</h4>
+  <span class="badge bg-secondary">{{ mapped }} sales merged so far</span>
+</div>
+
+<div class="alert alert-warning small">
+  Doosri branch ka data layen: us branch par <b>Export</b> karke JSON file le aayen, phir yahan <b>Import</b> karen.
+  Same sale dobara import hone se skip ho jati hai (duplicate nahi banta).
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card p-3 h-100">
+      <h6><i class="bi bi-box-arrow-up me-2 text-success"></i> Export This Branch</h6>
+      <p class="small text-secondary mb-2">Products, customers, sales, expenses ka JSON bundle banega.</p>
+      <form method="get" action="{{ url_for('sync_export') }}">
+        <label class="form-label small mb-0">Sales from date</label>
+        <input class="form-control form-control-sm mb-2" type="date" name="from"
+               value="{{ (now - none) if false else '' }}">
+        <button class="btn btn-main btn-sm"><i class="bi bi-download me-1"></i> Export JSON</button>
+      </form>
+      <script>document.querySelector('input[name=from]').value = new Date(Date.now() - 30*864e5).toISOString().slice(0,10);</script>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card p-3 h-100">
+      <h6><i class="bi bi-box-arrow-in-down me-2 text-primary"></i> Import From Other Branch</h6>
+      <form method="post" action="{{ url_for('sync_import') }}" enctype="multipart/form-data">
+        <input class="form-control form-control-sm mb-2" type="file" name="file" accept=".json" required>
+        <button class="btn btn-main btn-sm"><i class="bi bi-upload me-1"></i> Import</button>
+      </form>
+      <div class="small text-secondary mt-2">
+        Products barcode se match hote hain (update ya insert), customers phone se.
+        Sales <b>sync_map</b> table se dedup hoti hain &mdash; {{ mapped }} already merged.
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

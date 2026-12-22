@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="ur" data-bs-theme="light" data-theme="{{ ui_theme }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ shop }} - RMS</title>
+<link href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}" rel="stylesheet">
+<link href="{{ url_for('static', filename='vendor/bootstrap-icons.css') }}" rel="stylesheet">
+<style>
+body{font-family:'Segoe UI',Roboto,sans-serif;color:#1d2b3a;
+ background:
+  radial-gradient(900px 340px at 92% -60px, rgba(245,230,66,.14), transparent 70%),
+  radial-gradient(800px 400px at -80px 100%, rgba(10,122,70,.14), transparent 70%),
+  radial-gradient(600px 500px at 50% 110%, rgba(13,34,68,.12), transparent 70%),
+  linear-gradient(180deg,#d7e0ee 0%,#c9d4e6 55%,#d3ddeb 100%);}
+body:before{content:"";position:fixed;top:0;left:0;right:0;height:6px;z-index:20;
+ background:repeating-linear-gradient(90deg,var(--nx-stripe) 0 14px, transparent 14px 24px);}
+::-webkit-scrollbar{width:10px;height:10px;}
+::-webkit-scrollbar-thumb{background:#c4d2e2;border-radius:8px;border:2px solid #eef2f7;}
+::-webkit-scrollbar-thumb:hover{background:#9fb3cc;}
+.sidebar{position:fixed;right:auto;left:0;top:0;bottom:0;width:242px;
+ background:linear-gradient(180deg,var(--nx-side1) 0%,var(--nx-side2) 92%);
+ border-right:1px solid var(--nx-sideborder);display:flex;flex-direction:column;z-index:10;
+ overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;}
+.sidebar::-webkit-scrollbar{width:6px;}
+.sidebar::-webkit-scrollbar-thumb{background:rgba(255,255,255,.28);border-radius:6px;}
+.sidebar .brand{font-weight:800;padding:16px 20px;font-size:1.08rem;color:#fff;
+ background:var(--nx-sidebg);border-radius:0 0 16px 0;display:flex;align-items:center;
+ box-shadow:0 3px 12px rgba(0,0,0,.35);}
+.sidebar .brand img{border-radius:9px;}
+.sidebar .seg{display:flex;align-items:center;gap:8px;color:var(--nx-accent);opacity:.85;
+ letter-spacing:2.5px;padding:14px 20px 5px;font-weight:800;font-size:.64rem;}
+.sidebar .seg::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--nx-accent),transparent);opacity:.45;}
+.sidebar a{position:relative;color:#c4d6ef;margin:2px 10px;padding:9px 12px;text-decoration:none;
+ font-size:.93rem;font-weight:600;border-radius:11px;display:flex;align-items:center;gap:10px;
+ transition:transform .12s ease, background .18s ease, color .18s ease, box-shadow .18s ease;}
+.sidebar a i{width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;
+ font-size:1.02rem;border-radius:9px;background:rgba(255,255,255,.07);
+ border:1px solid rgba(255,255,255,.09);transition:.18s ease;}
+.sidebar a span{flex:1;white-space:nowrap;}
+.sidebar a:hover{color:#fff;background:var(--nx-hover);transform:translateX(3px);
+ box-shadow:0 3px 12px rgba(0,0,0,.28);}
+.sidebar a:hover i{background:rgba(255,255,255,.13);border-color:var(--nx-accent);
+ filter:drop-shadow(0 0 7px var(--nx-glow));}
+.sidebar a:active{transform:translateX(3px) scale(.965);transition:transform .06s ease;}
+.sidebar a.on{color:#fff;background:linear-gradient(90deg,var(--nx-hover2),var(--nx-hover));
+ font-weight:800;box-shadow:inset 3px 0 0 var(--nx-accent), 0 4px 14px rgba(0,0,0,.3);}
+.sidebar a.on i{background:var(--nx-accent);border-color:var(--nx-accent);color:#0d2244;
+ filter:drop-shadow(0 0 8px var(--nx-glow));}
+.sidebar a.on::after{content:"";position:absolute;right:10px;top:50%;transform:translateY(-50%);
+ width:7px;height:7px;border-radius:50%;background:#34d399;box-shadow:0 0 8px #34d399;}
+.sidebar .foot{margin-top:auto;padding:15px 20px;border-top:1px solid var(--nx-sideborder);font-size:.82rem;color:#8fb0dd;}
+.main{margin-left:242px;padding:24px 30px 54px;}
+/* sidebar hide toggle: main screen poori khul jaye */
+.sidebtn{position:fixed;top:20px;left:256px;z-index:40;width:34px;height:34px;border-radius:10px;
+ border:1px solid rgba(13,34,68,.28);background:#fff;color:#0d2244;cursor:pointer;
+ box-shadow:0 4px 14px rgba(13,34,68,.22);display:flex;align-items:center;justify-content:center;
+ transition:left .2s ease;font-size:1.05rem;line-height:1;}
+.sidebtn:hover{background:#eef3fa;}
+.sidehide .sidebtn{left:14px;}
+.sidehide .sidebar{display:none;}
+.sidehide .main{margin-left:0;}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;}
+.topbar h4{font-size:1.45rem;font-weight:800;color:#0d2244;border-left:6px solid var(--nx-accent);
+ padding-left:14px;border-radius:3px;}
+.card{background:#fff;border:1px solid #e2e9f2;border-radius:18px;color:#1d2b3a;
+ box-shadow:0 6px 20px rgba(13,34,68,.10), 0 1px 3px rgba(13,34,68,.06);
+ transition:.18s;}
+.card:hover{box-shadow:0 10px 30px rgba(13,34,68,.14);transform:translateY(-2px);}
+.card.p-3{padding:1.25rem;}
+/* shades: har form ke hisse alag-alag saaf nazar aayen */
+.form-shade{background:linear-gradient(180deg,#f5f8fd,#ecf1f9);border:1px solid #e4eaf3;border-radius:14px;padding:10px 14px;}
+.form-shade.pay{background:linear-gradient(135deg,#e8f7ef,#d9f2e6);border-color:#bfe8d2;}
+.form-shade.dark{background:linear-gradient(135deg,#12325c,#0b2242);border:0;}
+.form-shade.dark .text-secondary{color:#9fc2ef !important;}
+.table-hover>tbody>tr:nth-child(even){background:#f5f8fc;}
+/* ---- glassy theme ---- */
+.glass{background:linear-gradient(145deg,rgba(255,255,255,.80),rgba(255,255,255,.42));
+ backdrop-filter:blur(18px) saturate(1.5);border:1.5px solid rgba(255,255,255,.88);
+ border-radius:22px;box-shadow:0 18px 44px rgba(13,34,68,.14),inset 0 1px 0 rgba(255,255,255,.95);}
+.glass h6{border-bottom:2px solid rgba(13,34,68,.08);}
+.gkpi{position:relative;padding:15px 17px;border-radius:20px;overflow:hidden;}
+.gkpi .gic{width:48px;height:48px;flex:0 0 48px;border-radius:15px;display:flex;align-items:center;
+ justify-content:center;font-size:1.3rem;color:#fff;box-shadow:0 8px 18px rgba(13,34,68,.25);}
+.gic.c1{background:linear-gradient(135deg,#4f9dff,#2b6cf0);}
+.gic.c2{background:linear-gradient(135deg,#34d399,#0a7a46);}
+.gic.c3{background:linear-gradient(135deg,#ffd66b,#f59e0b);}
+.gic.c4{background:linear-gradient(135deg,#ff8fa3,#e53935);}
+.gic.c5{background:linear-gradient(135deg,#b388ff,#7c4dff);}
+.gic.c6{background:linear-gradient(135deg,#66e0ff,#0e8fb8);}
+.gkpi .glab{font-size:.72rem;font-weight:800;letter-spacing:1px;color:#5b748e;text-transform:uppercase;}
+.gkpi .gval{font-size:1.45rem;font-weight:900;color:#0d2244;}
+.gblob{position:fixed;border-radius:50%;filter:blur(90px);opacity:.55;z-index:0;pointer-events:none;}
+.gblob.b1{width:420px;height:420px;background:rgba(101,181,255,.5);top:-120px;right:-80px;}
+.gblob.b2{width:380px;height:380px;background:rgba(88,230,193,.42);bottom:-120px;left:-100px;}
+.gblob.b3{width:300px;height:300px;background:rgba(255,150,170,.32);top:36%;left:46%;}
+.donut{width:150px;height:150px;border-radius:50%;position:relative;margin:0 auto;}
+.donut:after{content:attr(data-label);position:absolute;inset:24%;border-radius:50%;
+ background:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center;
+ font-weight:900;color:#0d2244;font-size:.9rem;text-align:center;}
+.gbar{height:9px;border-radius:8px;background:rgba(13,34,68,.10);overflow:hidden;}
+.gbar i{display:block;height:100%;border-radius:8px;}
+.card h6{font-weight:800;font-size:1rem;color:#0d2244;border-bottom:2px solid #f2f5f9;
+ padding-bottom:.65rem;margin-bottom:.9rem;}
+.card h6 i{color:#41618c;}
+.chip{background:#fff;border:2px solid #dfe6f0;color:#0d2244;border-radius:999px;padding:.45rem .95rem;
+ font-size:.86rem;font-weight:700;cursor:pointer;display:inline-block;transition:.12s;margin-right:6px;margin-bottom:6px;}
+.chip:hover{background:#eef3fa;border-color:#41618c;}
+.chip.on{background:linear-gradient(135deg,var(--nx-btn1),var(--nx-btn2));border-color:var(--nx-btn1);color:var(--nx-accent);
+ box-shadow:0 2px 8px rgba(11,34,66,.28);}
+.prod .card{cursor:pointer;}
+.prod .card:hover{border:2px solid #c9a53c;box-shadow:0 8px 22px rgba(11,34,66,.14);}
+.prod .card:active{transform:scale(.97);}
+.pname{font-weight:800;font-size:.92rem;color:#0d2244;line-height:1.15;}
+.pprice{font-weight:900;color:#c8564f;font-size:.95rem;}
+.pstock{font-size:.68rem;color:#8fa2b8;}
+.stat .ic{width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:1.7rem;
+ background:linear-gradient(135deg,#fdeaea,#ffb3ac);color:#c62828;}
+.stat h3{margin:.2rem 0 0;font-weight:900;color:#0d2244;font-size:1.6rem;}
+.stat .text-secondary{font-weight:600;}
+table{--bs-table-bg:transparent;color:#1d2b3a;}
+.table>:not(caption)>*>*{border-color:#eef2f7;padding:.7rem .7rem;}
+.table thead th{color:#67788d;font-weight:800;text-transform:uppercase;font-size:.72rem;
+ letter-spacing:.6px;border-bottom:2px solid #dfe6f0;}
+.table-striped>tbody>tr:nth-child(odd)>*{background:#f8fafd;}
+table{--bs-table-striped-bg:#f8fafd;}
+tbody tr:hover{background:#f2f6fc !important;}
+.btn{padding:.55rem 1.15rem;border-radius:12px;font-weight:700;transition:all .15s ease;
+ border:2px solid transparent;position:relative;overflow:hidden;}
+.btn:after{content:"";position:absolute;inset:0;background:linear-gradient(120deg,transparent 15%,rgba(255,255,255,.22) 50%,transparent 85%);
+ transform:translateX(-120%);transition:transform .45s ease;}
+.btn:hover:after{transform:translateX(120%);}
+.btn:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(13,34,68,.18);}
+.btn:active{transform:translateY(0) scale(.98);}
+.btn-sm{padding:.35rem .8rem;border-radius:10px;}
+.btn-main{background:linear-gradient(135deg,var(--nx-btn1),var(--nx-btn2));color:var(--nx-btntext);border:0;
+ box-shadow:0 3px 10px rgba(11,34,66,.28);}
+.btn-main:hover,.btn-main:focus{color:var(--nx-accent);filter:brightness(1.12);transform:translateY(-1px);
+ box-shadow:0 5px 16px rgba(11,34,66,.34);}
+.btn-outline-danger{color:#b94440;border-color:#e5b0ad;background:#fff;border-width:2px;}
+.btn-outline-danger:hover,.btn-outline-danger:focus{background:#c8564f;border-color:#c8564f;color:#fff;
+ box-shadow:0 3px 10px rgba(200,86,79,.25);}
+.btn-outline-primary{color:#1d3c63;border-color:#c9d5e3;background:#fff;border-width:2px;}
+.btn-outline-primary:hover,.btn-outline-primary:focus{background:#12325c;border-color:#12325c;color:#fff;
+ box-shadow:0 3px 10px rgba(18,50,92,.25);}
+.btn-outline-secondary{color:#4b6076;border-color:#d5deea;border-width:2px;}
+.btn-outline-secondary:hover{background:#3d5470;border-color:#3d5470;color:#fff;}
+/* --- advanced tech look: dark cards, glow sidebar icons, animated bits --- */
+/* NEXORA company badge */
+.nx-badge{display:inline-flex;flex-direction:column;align-items:center;gap:3px;background:linear-gradient(135deg,#0d5c34,#0a7a46);
+ color:#fff;padding:7px 18px;border-radius:14px;white-space:nowrap;
+ box-shadow:0 3px 12px rgba(10,122,70,.35);border:1px solid rgba(38,194,129,.55);}
+.nx-badge .nxla{font-weight:900;letter-spacing:3.5px;font-size:.95rem;line-height:1.05;
+ background:linear-gradient(180deg,#ffffff,#b9ffe2);-webkit-background-clip:text;background-clip:text;color:transparent;}
+.nx-badge .nxlb{font-size:.52rem;font-weight:800;letter-spacing:4px;line-height:1;color:rgba(255,255,255,.85);}
+.main > .topbar h4{position:relative;}
+.card{backdrop-filter:saturate(1.2);}
+.card h6{display:flex;align-items:center;gap:.5rem;}
+.card h6 i{background:linear-gradient(135deg,#eef3fa,#e2eaf5);border-radius:10px;padding:.45rem;}
+input,select,textarea,button{font-family:inherit;}
+.form-control, .form-select{box-shadow:inset 0 1px 2px rgba(13,34,68,.05);}
+.modal-content{overflow:hidden;}
+.modal-header{background:linear-gradient(90deg,#f8fafd,#fff);}
+label.form-label,.form-label{font-weight:700;color:#33475c;margin-bottom:.35rem;}
+.form-control,.form-select,.input-group-text{background:#f8fafd;border:2px solid #dfe6f0;color:#1d2b3a;
+ padding:.7rem 1rem;font-size:.98rem;border-radius:12px;transition:.15s;}
+.form-control:hover,.form-select:hover{border-color:#c4d2e2;}
+.form-control::placeholder{color:#9fb0c3;}
+.form-control:focus,.form-select:focus{background:#fff;color:#1d2b3a;border-color:#41618c;
+ box-shadow:0 0 0 4px rgba(18,50,92,.10);}
+.modal-content{background:#fff;color:#1d2b3a;border:0;border-radius:20px;
+ box-shadow:0 30px 70px rgba(4,16,31,.4);}
+.modal-header{padding:1.1rem 1.25rem;}
+.modal-title{font-weight:800;}
+.modal-body{padding:1.25rem;}
+.modal-footer{border-color:#eef2f7;border-radius:0 0 20px 20px;padding:1rem 1.25rem;}
+.nav-tabs{border-color:#dfe6f0;}
+.nav-tabs .nav-link{color:#6b7d92;border:0;padding:11px 18px;font-weight:700;font-size:.95rem;}
+.nav-tabs .nav-link.active{background:#fff;border:0;border-bottom:4px solid var(--nx-accent);color:#0d2244;}
+.nav-tabs .nav-link:hover{border-bottom:4px solid var(--nx-accent2);color:#0d2244;}
+.badge{border-radius:9px;padding:.45em .7em;font-weight:700;}
+.badge.bg-secondary{background:#7d93a8 !important;}
+.text-secondary{color:#6b7d92 !important;}
+.alert{border-radius:14px;border:0;font-weight:600;}
+.alert-light{background:#fff7d6 !important;border-left:5px solid #f5e642 !important;color:#5c4a00 !important;}
+.alert-success{background:#e9f7ee;color:#14532d;border-left:5px solid #188038;}
+.alert-danger{background:#fdeaea;color:#7f1d1d;border-left:5px solid #e53935;}
+summary{color:#c62828;cursor:pointer;list-style:none;font-weight:700;}
+details summary:hover{text-decoration:underline;}
+.text-warning{color:#b45309 !important;font-weight:700;}
+.text-success{color:#14532d !important;font-weight:700;}
+.progress{border-radius:6px;}
+.progress-bar{background:#41618c;border-radius:6px;}
+.pagebg{position:fixed;inset:0;z-index:-1;pointer-events:none;}
+@media(max-width:768px){.sidebar{width:64px;}.sidebar .brand span,.sidebar a span,.sidebar .foot,.sidebar .seg{display:none;}
+ .main{margin-left:64px;padding:14px;} .sidebar a{justify-content:center;padding:11px 0;margin:4px 8px;} .sidebar a i{width:26px;height:26px;font-size:.95rem;} h4{font-size:1.05rem;}}
+@media print{.sidebar,.topbar,.noprint{display:none !important;}.main{margin:0;}}
+/* ---- NEXORA theme engine: per-restaurant themes ---- */
+:root{--nx-accent:#f5e642;--nx-accent2:#c9a53c;--nx-side1:#071730;--nx-side2:#0d2244;--nx-sidebg:#04101f;
+ --nx-sideborder:#1d4071;--nx-hover:#12325c;--nx-hover2:#16407a;--nx-btn1:#12325c;--nx-btn2:#0b2242;
+ --nx-btntext:#f7ead0;--nx-stripe:rgba(245,230,66,.45);--nx-glow:rgba(245,230,66,.5);}
+html[data-theme="royal"]{--nx-accent:#9fdcff;--nx-accent2:#4f9dff;--nx-side1:#04102e;--nx-side2:#0a2461;
+ --nx-sidebg:#020a22;--nx-hover:#0e2f77;--nx-hover2:#123a8f;--nx-btn1:#0e2f77;--nx-btn2:#071b45;
+ --nx-btntext:#e8f4ff;--nx-stripe:rgba(79,157,255,.4);--nx-glow:rgba(79,157,255,.55);}
+html[data-theme="emerald"]{--nx-accent:#9fffd0;--nx-accent2:#26c281;--nx-side1:#04241a;--nx-side2:#0d5c34;
+ --nx-sidebg:#02170f;--nx-hover:#0f6b3e;--nx-hover2:#127a47;--nx-btn1:#0d5c34;--nx-btn2:#06301f;
+ --nx-btntext:#e9fff4;--nx-stripe:rgba(38,194,129,.4);--nx-glow:rgba(38,194,129,.55);}
+html[data-theme="wine"]{--nx-accent:#ffc4cf;--nx-accent2:#ff8fa3;--nx-side1:#2b0a14;--nx-side2:#5c1024;
+ --nx-sidebg:#1c060d;--nx-hover:#6b1528;--nx-hover2:#7d1a30;--nx-btn1:#5c1024;--nx-btn2:#340812;
+ --nx-btntext:#ffeef2;--nx-stripe:rgba(255,143,163,.4);--nx-glow:rgba(255,143,163,.55);}
+html[data-theme="sunset"]{--nx-accent:#ffe08a;--nx-accent2:#f59e0b;--nx-side1:#2b1a06;--nx-side2:#7a4a0d;
+ --nx-sidebg:#1c1103;--nx-hover:#8a5410;--nx-hover2:#9c6113;--nx-btn1:#7a4a0d;--nx-btn2:#452806;
+ --nx-btntext:#fff7e6;--nx-stripe:rgba(245,158,11,.4);--nx-glow:rgba(245,158,11,.55);}
+html[data-theme="graphite"]{--nx-accent:#e2e9f2;--nx-accent2:#9fb3cc;--nx-side1:#0f1319;--nx-side2:#232a34;
+ --nx-sidebg:#090c10;--nx-hover:#2f3844;--nx-hover2:#3a4553;--nx-btn1:#232a34;--nx-btn2:#12161c;
+ --nx-btntext:#f2f5f9;--nx-stripe:rgba(159,179,204,.35);--nx-glow:rgba(159,179,204,.5);}
+html[data-theme="royal"] body{background:
+ radial-gradient(900px 340px at 92% -60px, rgba(79,157,255,.26), transparent 70%),
+ radial-gradient(800px 400px at -80px 100%, rgba(18,58,143,.18), transparent 70%),
+ linear-gradient(180deg,#dce7f8 0%,#c4d3ef 55%,#cfdcf2 100%);}
+html[data-theme="emerald"] body{background:
+ radial-gradient(900px 340px at 92% -60px, rgba(38,194,129,.20), transparent 70%),
+ radial-gradient(800px 400px at -80px 100%, rgba(13,92,52,.16), transparent 70%),
+ linear-gradient(180deg,#ddf2e7 0%,#c4e4d4 55%,#d0ecdd 100%);}
+html[data-theme="wine"] body{background:
+ radial-gradient(900px 340px at 92% -60px, rgba(255,143,163,.22), transparent 70%),
+ radial-gradient(800px 400px at -80px 100%, rgba(92,16,36,.14), transparent 70%),
+ linear-gradient(180deg,#f4dee4 0%,#e4c8d2 55%,#ecd4dd 100%);}
+html[data-theme="sunset"] body{background:
+ radial-gradient(900px 340px at 92% -60px, rgba(245,158,11,.22), transparent 70%),
+ radial-gradient(800px 400px at -80px 100%, rgba(122,74,13,.14), transparent 70%),
+ linear-gradient(180deg,#f6ead6 0%,#ecd9b6 55%,#f2e4c9 100%);}
+html[data-theme="graphite"] body{background:
+ radial-gradient(900px 340px at 92% -60px, rgba(159,179,204,.22), transparent 70%),
+ radial-gradient(800px 400px at -80px 100%, rgba(35,42,52,.16), transparent 70%),
+ linear-gradient(180deg,#e4e9f0 0%,#ccd4de 55%,#d8e0e9 100%);}
+/* ---- glassy navy touch: har card / modal / form ---- */
+.card{background:linear-gradient(165deg,rgba(255,255,255,.96),rgba(238,244,252,.85));
+ backdrop-filter:blur(12px) saturate(1.3);}
+.card h6 i{background:linear-gradient(135deg,rgba(18,50,92,.10),rgba(18,50,92,.03));}
+.modal-content{background:linear-gradient(165deg,rgba(255,255,255,.95),rgba(226,236,249,.82));
+ backdrop-filter:blur(18px) saturate(1.45);}
+.modal-header{background:linear-gradient(90deg,rgba(13,34,68,.12),rgba(13,34,68,0));
+ border-bottom:1px solid rgba(13,34,68,.08);}
+.modal-title i{color:#12325c;}
+.form-control:focus,.form-select:focus{border-color:var(--nx-hover);box-shadow:0 0 0 4px rgba(13,34,68,.14);}
+.btn-main{position:relative;overflow:hidden;}
+.btn-main:before{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;
+ background:linear-gradient(100deg,transparent,rgba(255,255,255,.25),transparent);transform:skewX(-20deg);}
+.btn-main:hover:before{animation:nxshine .8s ease;}
+@keyframes nxshine{to{left:130%;}}
+/* ---- colorful glass buttons + navy glass forms (global) ---- */
+.btn{border-radius:12px;font-weight:700;transition:.18s;}
+.btn-main{background:linear-gradient(135deg,var(--nx-btn1) 0%,var(--nx-hover2) 60%,var(--nx-btn2) 100%);
+ color:var(--nx-btntext);border:1px solid var(--nx-accent2);
+ box-shadow:0 6px 16px rgba(13,34,68,.35), inset 0 1px 0 rgba(255,255,255,.22);}
+.btn-main:hover{transform:translateY(-1px);
+ box-shadow:0 10px 22px rgba(13,34,68,.45), 0 0 14px var(--nx-glow), inset 0 1px 0 rgba(255,255,255,.25);}
+.btn-outline-primary{color:#12325c;border:1.5px solid rgba(18,50,92,.55);
+ background:linear-gradient(135deg,rgba(18,50,92,.12),rgba(18,50,92,.04));backdrop-filter:blur(6px);}
+.btn-outline-primary:hover{color:#fff;background:linear-gradient(135deg,#16407a,#0b2242);border-color:#16407a;
+ box-shadow:0 6px 14px rgba(22,64,122,.4);}
+.btn-outline-danger{color:#b3261e;border:1.5px solid rgba(179,38,30,.45);
+ background:linear-gradient(135deg,rgba(179,38,30,.10),rgba(179,38,30,.03));backdrop-filter:blur(6px);}
+.btn-outline-danger:hover{color:#fff;background:linear-gradient(135deg,#e53935,#b3261e);border-color:#b3261e;
+ box-shadow:0 6px 14px rgba(179,38,30,.4);}
+.btn-outline-secondary{color:#33475c;border:1.5px solid rgba(51,71,92,.4);
+ background:linear-gradient(135deg,rgba(51,71,92,.10),rgba(51,71,92,.03));backdrop-filter:blur(6px);}
+.btn-outline-secondary:hover{color:#fff;background:linear-gradient(135deg,#33475c,#1d2b3a);}
+.btn-success{background:linear-gradient(135deg,#1b8a4b,#0d5c34);border:1px solid #26c281;
+ box-shadow:0 6px 14px rgba(13,92,52,.35);}
+.btn-danger{background:linear-gradient(135deg,#e53935,#a51c1a);border:1px solid #ff8a80;
+ box-shadow:0 6px 14px rgba(165,28,26,.35);}
+.btn-warning{background:linear-gradient(135deg,#f59e0b,#b45309);border:1px solid #ffe08a;color:#fff;
+ box-shadow:0 6px 14px rgba(180,83,9,.35);}
+/* inputs: navy light-dark glass */
+.form-control,.form-select{background:linear-gradient(180deg,rgba(240,245,252,.92),rgba(224,233,246,.85));
+ border:2px solid rgba(18,50,92,.22);color:#122032;}
+.form-control:hover,.form-select:hover{border-color:rgba(18,50,92,.38);}
+.form-control:focus,.form-select:focus{background:linear-gradient(180deg,#ffffff,rgba(235,242,250,.9));
+ border-color:var(--nx-hover);box-shadow:0 0 0 4px rgba(13,34,68,.13), 0 4px 12px rgba(13,34,68,.10);}
+.form-control::placeholder{color:#7288a1;}
+.input-group-text{background:linear-gradient(135deg,rgba(18,50,92,.14),rgba(18,50,92,.05));
+ border:2px solid rgba(18,50,92,.22);color:#12325c;font-weight:700;}
+label.form-label,.form-label{color:#12325c;}
+/* cards: deeper navy glass */
+.card{border:1px solid rgba(18,50,92,.16);
+ box-shadow:0 10px 30px rgba(4,16,31,.14);}
+.card h6{color:#0d2244;}
+/* tables: navy glass header */
+.table thead th{background:linear-gradient(135deg,rgba(13,34,68,.88),rgba(22,64,122,.82));color:#f5e642;
+ border:0;font-weight:700;}
+.table thead th:first-child{border-radius:10px 0 0 0;}
+.table thead th:last-child{border-radius:0 10px 0 0;}
+.table-striped tbody tr:nth-of-type(odd){background:rgba(13,34,68,.04);}
+.table-hover tbody tr:hover{background:rgba(22,64,122,.08);}
+/* badges glass */
+.badge{border-radius:9px;}
+</style>
+{% block head %}{% endblock %}
+</head>
+<body>
+<button class="sidebtn" id="sidebtn" title="Menu hide / show"><i class="bi bi-list"></i></button>
+<div class="sidebar">
+  <div class="brand"><img src="{{ url_for('company_logo_file') if has_logo else url_for('static', filename='logo_small.png') }}" style="height:30px;margin-left:6px;border-radius:6px;" alt=""> <span style="margin-left:8px">{{ company_name or shop }}</span></div>
+  {% set P = pages() %}
+  <div class="seg small">MAIN</div>
+  {% if 'dashboard' in P %}
+    <a class="{{ 'on' if active=='dashboard' }}" href="{{ url_for('dashboard') }}"><i class="bi bi-speedometer2 me-2"></i><span>Dashboard</span></a>
+  {% endif %}
+  {% if 'pos' in P %}
+    <a class="{{ 'on' if active=='pos' }}" href="{{ url_for('pos') }}"><i class="bi bi-cart4 me-2"></i><span>Point of Sale</span></a>
+  {% endif %}
+  {% if 'recall' in P or 'pos' in P %}
+    <a class="{{ 'on' if active=='recall' }}" href="{{ url_for('recall_page') }}"><i class="bi bi-arrow-clockwise position-relative me-2"><span class="badge rounded-pill bg-danger" style="font-size:.45rem;position:absolute;top:-3px;left:19px">KOT</span></i><span>Recall / KOT</span></a>
+    <div class="seg small">SCREENS</div>
+    <a href="{{ url_for('kds_page') }}" target="kds"><i class="bi bi-tv me-2"></i><span>KDS Screen</span><i class="bi bi-box-arrow-up-right" style="width:auto;height:auto;background:none;border:none;font-size:.68rem;opacity:.6"></i></a>
+    <a href="{{ url_for('cds_page') }}" target="cds"><i class="bi bi-shop-window me-2"></i><span>CDS Screen</span><i class="bi bi-box-arrow-up-right" style="width:auto;height:auto;background:none;border:none;font-size:.68rem;opacity:.6"></i></a>
+    <a class="{{ 'on' if active=='prints' }}" href="{{ url_for('prints_page') }}"><i class="bi bi-printer me-2"></i><span>Print Center</span></a>
+  {% else %}
+    <a class="{{ 'on' if active=='prints' }}" href="{{ url_for('prints_page') }}"><i class="bi bi-printer me-2"></i><span>Print Center</span></a>
+  {% endif %}
+  {% if 'purchases' in P %}
+    <div class="seg small">OPERATIONS</div>
+    <a class="{{ 'on' if active=='inventory' }}" href="{{ url_for('inventory') }}"><i class="bi bi-box-seam me-2"></i><span>Inventory</span></a>
+    <a class="{{ 'on' if active=='purchases' }}" href="{{ url_for('purchases_page') }}"><i class="bi bi-box-arrow-in-down me-2"></i><span>Purchases &amp; Stock</span></a>
+    <a class="{{ 'on' if active=='reports' }}" href="{{ url_for('reports_page') }}"><i class="bi bi-clipboard-data me-2"></i><span>Reports</span></a>
+    {% if 'reports' in P or session.role == 'admin' %}<a class="{{ 'on' if active=='pnl' }}" href="{{ url_for('pnl_page') }}"><i class="bi bi-graph-up-arrow me-2"></i><span>P &amp; L</span></a>{% endif %}
+    <a class="{{ 'on' if active=='shift' }}" href="{{ url_for('shift') }}"><i class="bi bi-shuffle me-2"></i><span>Shift / Counter</span></a>
+    <div class="seg small">BUSINESS</div>
+    <a class="{{ 'on' if active=='accounts' }}" href="{{ url_for('accounts') }}"><i class="bi bi-journal-rupee me-2"></i><span>Accounts</span></a>
+    <a class="{{ 'on' if active=='customers' }}" href="{{ url_for('customers_page') }}"><i class="bi bi-people-fill me-2"></i><span>Customers</span></a>
+    <a class="{{ 'on' if active=='khata' }}" href="{{ url_for('khata_page') }}"><i class="bi bi-journal-bookmark-fill me-2"></i><span>Customer Khata</span></a>
+    {% if 'payroll' in P or session.role == 'admin' %}<a class="{{ 'on' if active=='payroll' }}" href="{{ url_for('payroll_page') }}"><i class="bi bi-cash-stack me-2"></i><span>Payroll</span></a>{% endif %}
+    <a class="{{ 'on' if active=='sales' }}" href="{{ url_for('sales') }}"><i class="bi bi-receipt-cutoff me-2"></i><span>Orders / Refund</span></a>
+  {% else %}
+    {% if 'inventory' in P %}
+      <a class="{{ 'on' if active=='inventory' }}" href="{{ url_for('inventory') }}"><i class="bi bi-box-seam me-2"></i><span>Inventory</span></a>
+    {% endif %}
+    {% if 'reports' in P %}
+      <a class="{{ 'on' if active=='reports' }}" href="{{ url_for('reports_page') }}"><i class="bi bi-clipboard-data me-2"></i><span>Reports</span></a>
+      <a class="{{ 'on' if active=='pnl' }}" href="{{ url_for('pnl_page') }}"><i class="bi bi-graph-up-arrow me-2"></i><span>P &amp; L</span></a>
+    {% endif %}
+    {% if 'accounts' in P %}
+      <a class="{{ 'on' if active=='accounts' }}" href="{{ url_for('accounts') }}"><i class="bi bi-journal-rupee me-2"></i><span>Accounts</span></a>
+    {% endif %}
+    {% if 'customers' in P %}
+      <a class="{{ 'on' if active=='customers' }}" href="{{ url_for('customers_page') }}"><i class="bi bi-people-fill me-2"></i><span>Customers</span></a>
+      <a class="{{ 'on' if active=='khata' }}" href="{{ url_for('khata_page') }}"><i class="bi bi-journal-bookmark-fill me-2"></i><span>Customer Khata</span></a>
+    {% endif %}
+    {% if 'payroll' in P or session.role == 'admin' %}
+      <a class="{{ 'on' if active=='payroll' }}" href="{{ url_for('payroll_page') }}"><i class="bi bi-cash-stack me-2"></i><span>Payroll</span></a>
+    {% endif %}
+    {% if 'sales' in P %}
+      <a class="{{ 'on' if active=='sales' }}" href="{{ url_for('sales') }}"><i class="bi bi-receipt-cutoff me-2"></i><span>Orders / Refund</span></a>
+    {% endif %}
+    <a class="{{ 'on' if active=='shift' }}" href="{{ url_for('shift') }}"><i class="bi bi-shuffle me-2"></i><span>Shift / Counter</span></a>
+  {% endif %}
+  {% if 'users' in P or session.role == 'admin' %}
+    <div class="seg small">ADMIN</div>
+    <a class="{{ 'on' if active=='sync' }}" href="{{ url_for('sync_page') }}"><i class="bi bi-arrow-left-right me-2"></i><span>Branch Sync</span></a>
+    <a class="{{ 'on' if active=='sms' }}" href="{{ url_for('sms_page') }}"><i class="bi bi-chat-dots me-2"></i><span>SMS Marketing</span></a>
+    <a class="{{ 'on' if active=='audit' }}" href="{{ url_for('audit_page') }}"><i class="bi bi-shield-lock me-2"></i><span>Audit Log</span></a>
+    <a class="{{ 'on' if active=='users' }}" href="{{ url_for('users') }}"><i class="bi bi-person-gear me-2"></i><span>Users &amp; Roles</span></a>
+    <a class="{{ 'on' if active=='settings' }}" href="{{ url_for('settings_page') }}"><i class="bi bi-gear me-2"></i><span>Settings</span></a>
+  {% endif %}
+  <div class="foot">{{ session.uname }} ({{ session.role }})<br><a href="{{ url_for('logout') }}" class="text-danger">Logout</a>
+  <div class="nx-badge" style="margin-top:8px"><span class="nxla">NEXORA</span><span class="nxlb">TECHNOLOGIES</span></div>
+  <div style="font-size:.64rem;color:#7fffd4;font-weight:700;">&#9742; Software Sale &amp; License: 0311-1242123</div>
+  </div>
+</div>
+<div class="main">
+{% with msgs = get_flashed_messages(with_categories=true) %}
+  {% if msgs %}<div class="row g-2" style="margin:2px 0 10px">{% for k, m in msgs %}<div class="col-12"><div class="alert alert-{{ k }} my-0" role="alert">{{ m }}</div></div>{% endfor %}</div>{% endif %}
+{% endwith %}
+{% if demo_on %}
+<div id="demoTopbar">
+  <span class="d-badge">DEMO MODE</span>
+  <span>Try the full software free &mdash; time left:</span>
+  <span id="demoLeftLabel" class="d-left">--:--</span>
+</div>
+<style>
+#demoTopbar{position:sticky;top:0;z-index:1050;display:flex;gap:12px;align-items:center;
+ justify-content:center;background:linear-gradient(90deg,#7b1210,#a3231f);color:#fff;
+ padding:8px 14px;border-radius:12px;margin-bottom:14px;font-weight:700;
+ box-shadow:0 4px 14px rgba(123,18,16,.35);font-size:.9rem;}
+.d-badge{background:#f5e642;color:#7b1210;padding:3px 12px;border-radius:20px;font-size:.75rem;
+ letter-spacing:2px;font-weight:900;}
+.d-left{font-family:Consolas,monospace;font-size:1.05rem;color:#ffe08a;
+ background:rgba(0,0,0,.25);padding:2px 12px;border-radius:8px;}
+</style>
+<script>
+var demoEnd = {{ demo_end | tojson }};   // demo countdown tick
+function demoTick(){
+  var L = Math.floor(demoEnd - Date.now()/1000);
+  if (L <= 0){ location.href = {{ url_for('packages') | tojson }}; return; }
+  var m = Math.floor(L/60), s = L%60;
+  var el = document.getElementById('demoLeftLabel');
+  if (el) el.textContent = m + ':' + (s<10?'0':'') + s;
+}
+setInterval(demoTick, 1000);
+demoTick();
+</script>
+{% endif %}
+{% block body %}{% endblock %}
+<div class="text-center mt-4" style="font-size:.78rem;color:#8fb0dd;">
+  Powered by <b style="color:#26c281">NEXORA TECHNOLOGIES</b>
+  &nbsp;&bull;&nbsp; <b style="color:#0d5c34">&#9742; Software Sale &amp; License:</b> <b style="color:#0a7a46">&#9742; 0311-1242123</b>
+</div>
+<style>
+.sig-inline{font-family:'Segoe Script','Brush Script MT',cursive;color:#e8c93c;font-size:.95rem;
+ display:inline-block;transform:rotate(-3deg);}
+</style>
+</div>
+<!-- GLOBAL PRINT PREVIEW modal (har page par software ki apni bari screen) -->
+<div class="modal fade" id="rModal"><div class="modal-dialog modal-lg modal-dialog-centered"><div class="modal-content">
+  <div class="modal-header py-2">
+    <h6 class="modal-title text-primary" id="rPrevTitle">PRINT PREVIEW</h6>
+    <span class="badge bg-secondary ms-2" id="rpStatus"></span>
+    <button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body" style="max-height:70vh;overflow:auto">
+    <div id="rPrev" style="background:#fff;color:#000;border-radius:10px;padding:18px;max-width:420px;margin:auto;box-shadow:0 4px 18px rgba(0,0,0,.15)"></div>
+  </div>
+  <div class="modal-footer py-2">
+    <button class="btn btn-main" id="rThermalBtn"><i class="bi bi-printer-fill me-1"></i>Print (Thermal)</button>
+    <button class="btn btn-outline-primary" onclick="pvBrowserPrint()"><i class="bi bi-window me-1"></i>Browser Print</button>
+    <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+  </div>
+</div></div></div>
+<script>
+function openPreview(html, title, kind, refId) {
+  document.getElementById('rPrevTitle').textContent = title;
+  document.getElementById('rPrev').innerHTML = html;
+  document.getElementById('rpStatus').textContent = '';
+  const tb = document.getElementById('rThermalBtn');
+  tb.style.display = refId ? 'inline-block' : 'none';
+  tb.onclick = function() {
+    tb.disabled = true;
+    fetch('/api/print/' + (kind === 'kot' ? 'kot/' : 'bill/') + refId, {method: 'POST'})
+      .then(r => r.json()).then(x => {
+        const st = document.getElementById('rpStatus');
+        st.textContent = x.ok ? ('Printed OK - ' + (x.printer || (x.prints || []).map(p => p.printer).join(', ')))
+                              : ('FAILED - ' + (x.err || JSON.stringify(x.prints || [])));
+        st.className = 'badge ' + (x.ok ? 'bg-success' : 'bg-danger');
+      })
+      .catch(() => { const st = document.getElementById('rpStatus');
+                     st.textContent = 'FAILED - not reachable'; st.className = 'badge bg-danger'; })
+      .finally(() => tb.disabled = false);
+  };
+  new bootstrap.Modal('#rModal').show();
+}
+// browser print: preview ka content hi chhape (page ka baki kuch nahi)
+function pvBrowserPrint() {
+  const st = document.createElement('style');
+  st.textContent = '@media print{body *{visibility:hidden!important}'
+    + '#pvPbox,#pvPbox *{visibility:visible!important}'
+    + '#pvPbox{display:block!important;position:fixed;top:0;left:0;width:74mm;background:#fff;z-index:9999}'
+    + '#receipt{display:none!important}@page{size:80mm auto;margin:4mm}}';
+  document.head.appendChild(st);
+  let pb = document.getElementById('pvPbox');
+  if (!pb) { pb = document.createElement('div'); pb.id = 'pvPbox';
+             pb.style.display = 'none'; document.body.appendChild(pb); }
+  pb.innerHTML = document.getElementById('rPrev').innerHTML;
+  window.print();
+  const rm = () => { st.remove(); if (pb) pb.style.display = 'none';
+                     window.removeEventListener('afterprint', rm); };
+  window.addEventListener('afterprint', rm);
+  setTimeout(rm, 4000);
+}
+</script>
+<script src="{{ url_for('static', filename='vendor/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script>
+try {
+  if (localStorage.getItem('sidehide') === '1') document.body.classList.add('sidehide');
+  document.getElementById('sidebtn').onclick = function () {
+    document.body.classList.toggle('sidehide');
+    try { localStorage.setItem('sidehide', document.body.classList.contains('sidehide') ? '1' : '0'); } catch (e) {}
+  };
+} catch (e) {}
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

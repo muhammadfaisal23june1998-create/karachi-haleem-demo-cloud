@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block head %}
+<style>
+.set-card{border:2px solid #dfe6f0;border-radius:18px;background:#fff;padding:18px 20px;height:100%;}
+.set-card h6{font-weight:900;color:#0d2244;display:flex;align-items:center;gap:.5rem;}
+.set-card h6 i{background:linear-gradient(135deg,#0d5c34,#0a7a46);color:#fff;border-radius:10px;padding:.45rem;}
+.chipx{display:inline-flex;align-items:center;gap:7px;background:#f2f6fa;border:1.6px solid #dfe6f0;border-radius:22px;padding:5px 13px;font-weight:700;font-size:.86rem;margin:3px 4px 3px 0;}
+.chipx a{color:#c0392b;text-decoration:none;font-weight:900;}
+</style>
+{% endblock %}
+{% block body %}
+<div class="topbar">
+  <h4 class="m-0"><i class="bi bi-sliders me-2 text-primary"></i>Inventory Settings</h4>
+  <a class="btn btn-main btn-sm" href="{{ url_for('inventory') }}"><i class="bi bi-arrow-left me-1"></i>Dashboard</a>
+</div>
+<div class="row g-3 mt-1">
+  <div class="col-lg-6">
+    <div class="set-card">
+      <h6><i class="bi bi-building"></i> Branches</h6>
+      <form method="post" action="{{ url_for('inv_settings_add') }}" class="d-flex gap-2 mt-2 mb-3">
+        <input type="hidden" name="kind" value="branch">
+        <input class="form-control" name="name" placeholder="Branch name..." required>
+        <button class="btn btn-main"><i class="bi bi-plus-lg"></i></button>
+      </form>
+      {% for b in opts.branches %}
+        <span class="chipx">{{ b.name }} <a href="{{ url_for('inv_settings_del', kind='branch', iid=b.id) }}" title="Delete">&#10005;</a></span>
+      {% else %}<p class="text-secondary mb-0">No branches.</p>{% endfor %}
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="set-card">
+      <h6><i class="bi bi-diagram-3-fill"></i> Departments</h6>
+      <form method="post" action="{{ url_for('inv_settings_add') }}" class="d-flex gap-2 mt-2 mb-3">
+        <input type="hidden" name="kind" value="dept">
+        <input class="form-control" name="name" placeholder="Department name..." required>
+        <select class="form-select" name="branch_id" style="max-width:160px;">
+          <option value="0">Branch...</option>
+          {% for b in opts.branches %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}
+        </select>
+        <button class="btn btn-main"><i class="bi bi-plus-lg"></i></button>
+      </form>
+      {% for dp in opts.depts %}
+        <span class="chipx">{{ dp.name }} <a href="{{ url_for('inv_settings_del', kind='dept', iid=dp.id) }}">&#10005;</a></span>
+      {% else %}<p class="text-secondary mb-0">No departments.</p>{% endfor %}
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="set-card">
+      <h6><i class="bi bi-tags-fill"></i> Categories</h6>
+      <form method="post" action="{{ url_for('inv_settings_add') }}" class="d-flex gap-2 mt-2 mb-3">
+        <input type="hidden" name="kind" value="cat">
+        <input class="form-control" name="name" placeholder="Category name..." required>
+        <button class="btn btn-main"><i class="bi bi-plus-lg"></i></button>
+      </form>
+      {% for cg in opts.cats %}
+        <span class="chipx">{{ cg.name }} <a href="{{ url_for('inv_settings_del', kind='cat', iid=cg.id) }}">&#10005;</a></span>
+      {% else %}<p class="text-secondary mb-0">No categories.</p>{% endfor %}
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="set-card">
+      <h6><i class="bi bi-nested-dot"></i> Subcategories</h6>
+      <form method="post" action="{{ url_for('inv_settings_add') }}" class="d-flex gap-2 mt-2 mb-3">
+        <input type="hidden" name="kind" value="subcat">
+        <input class="form-control" name="name" placeholder="Subcategory..." required>
+        <select class="form-select" name="cat_id" style="max-width:160px;">
+          <option value="0">Category...</option>
+          {% for cg in opts.cats %}<option value="{{ cg.id }}">{{ cg.name }}</option>{% endfor %}
+        </select>
+        <button class="btn btn-main"><i class="bi bi-plus-lg"></i></button>
+      </form>
+      {% for sc in opts.subcats %}
+        <span class="chipx">{{ sc.name }} <a href="{{ url_for('inv_settings_del', kind='subcat', iid=sc.id) }}">&#10005;</a></span>
+      {% else %}<p class="text-secondary mb-0">No subcategories.</p>{% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

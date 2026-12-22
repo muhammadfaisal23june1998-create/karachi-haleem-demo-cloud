@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="topbar">
+  <h4 class="m-0"><i class="bi bi-people-fill me-2 text-danger"></i> Customers</h4>
+  <span class="badge bg-secondary">{{ rows|length }} record</span>
+</div>
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card p-3 mb-3">
+      <h6><i class="bi bi-person-plus me-2 text-danger"></i> New / Update Customer</h6>
+      <form method="post" action="{{ url_for('customer_save') }}">
+        <input class="form-control mb-2" name="name" placeholder="Name *" required>
+        <input class="form-control mb-2" name="phone" placeholder="Mobile (order se match hoga)">
+        <input class="form-control mb-2" name="address" placeholder="Address">
+        <input class="form-control mb-2" name="note" placeholder="Note (passand, building)">
+        <button class="btn btn-main btn-sm"><i class="bi bi-save me-1"></i> Save</button>
+      </form>
+    </div>
+    <form class="d-flex mb-3" method="get">
+      <input class="form-control me-2" name="q" value="{{ q }}" placeholder="Search name / mobile...">
+      <button class="btn btn-outline-danger"><i class="bi bi-search"></i></button>
+    </form>
+    <div class="card p-3 info small">
+      <b>Auto-save:</b> Enter name + mobile at delivery checkout and the customer is saved here automatically, linked to the orders/spent table.
+    </div>
+    <div class="card p-3 mt-3">
+      <h6><i class="bi bi-emoji-smile me-2 text-warning"></i> Customer Feedback</h6>
+      <form method="post" action="{{ url_for('feedback_add') }}" class="row g-2 mb-2">
+        <div class="col-6"><input class="form-control form-control-sm" name="name" placeholder="Name"></div>
+        <div class="col-6"><input class="form-control form-control-sm" name="phone" placeholder="Mobile"></div>
+        <div class="col-4">
+          <select class="form-select form-select-sm" name="rating">
+            {% for n in [5,4,3,2,1] %}<option value="{{ n }}">{{ n }} star{{ '' if n == 1 else 's' }}</option>{% endfor %}
+          </select></div>
+        <div class="col-8"><input class="form-control form-control-sm" name="note" placeholder="Comment"></div>
+        <div class="col-12"><button class="btn btn-main btn-sm w-100"><i class="bi bi-star me-1"></i> Save Feedback</button></div>
+      </form>
+      {% for f in fb %}
+        <div class="border-bottom py-1 small">
+          <b>{{ f.name or 'Guest' }}</b> <span class="text-warning">{{ '★' * (f.rating or 0) }}</span>
+          <span class="text-secondary">{{ f.ts[:10] }}</span>
+          {% if f.note %}<div class="text-secondary">{{ f.note }}</div>{% endif %}
+        </div>
+      {% else %}<p class="small text-secondary mb-0">No feedback yet.</p>{% endfor %}
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="card p-3">
+      <table class="table table-hover align-middle" style="color:#333;">
+        <thead><tr><th>#</th><th>Name</th><th>Mobile</th><th>Orders</th><th>Spent</th><th>Points</th><th>Khata due</th><th class="text-end">Actions</th></tr></thead>
+        <tbody>{% for c in rows %}
+          <tr>
+            <td class="text-secondary">{{ c.id }}</td>
+            <td class="fw-bold text-dark">{{ c.name }}{% if c.address %}<br><small class="text-secondary">{{ c.address }}</small>{% endif %}{% if c.note %}<br><small class="text-secondary">{{ c.note }}</small>{% endif %}</td>
+            <td>{{ c.phone or '-' }}</td>
+            <td><span class="badge bg-danger">{{ c.orders }}</span></td>
+            <td>Rs {{ '%.0f'|format(c.spent) }}</td>
+            <td><span class="badge bg-secondary">{{ '%g'|format(c.pts or 0) }}</span></td>
+            <td class="{% if (c.due or 0) > 0 %}text-danger fw-bold{% else %}text-success{% endif %}">Rs {{ '%.0f'|format(c.due or 0) }}</td>
+            <td class="text-end">
+              {% if (c.due or 0) != 0 or (c.pts or 0) != 0 %}
+              <a class="btn btn-outline-dark btn-sm py-0 px-2" style="font-size:.75rem"
+                 href="{{ url_for('khata_cust', cid=c.id) }}" title="Open khata"><i class="bi bi-journal-text"></i></a>
+              {% endif %}
+              <details class="d-inline-block">
+                <summary class="btn btn-outline-primary btn-sm py-0 px-2" style="font-size:.75rem">Edit</summary>
+                <form method="post" action="{{ url_for('customer_save') }}" class="mt-1 row g-1">
+                  <input type="hidden" name="id" value="{{ c.id }}">
+                  <div class="col-6"><input class="form-control form-control-sm" name="name" value="{{ c.name }}"></div>
+                  <div class="col-6"><input class="form-control form-control-sm" name="phone" value="{{ c.phone }}"></div>
+                  <div class="col-12"><input class="form-control form-control-sm" name="address" value="{{ c.address }}" placeholder="Address"></div>
+                  <button class="btn btn-main btn-sm col-12 py-0"><i class="bi bi-save"></i> Save</button>
+                </form>
+              </details>
+              <a class="btn btn-outline-danger btn-sm py-0 px-2" style="font-size:.75rem"
+                 href="{{ url_for('customer_del', cid=c.id) }}" onclick="return confirm('Customer hataon?')"><i class="bi bi-trash"></i></a>
+            </td>
+          </tr>
+        {% else %}<tr><td colspan="8" class="text-secondary">No customers — delivery orders will appear here automatically.</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+  </div>
+</div>
+<style>.info{color:#555;}
+.card table .fw-bold{color:#17322f;}
+.table td .badge{font-size:.7rem;}
+</style>
+{% endblock %}

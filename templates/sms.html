@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="topbar">
+  <h4 class="m-0"><i class="bi bi-chat-dots me-2 text-danger"></i> SMS Marketing</h4>
+  <span class="badge bg-danger fs-6">{{ nums|length }} numbers ({{ aud }})</span>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-5">
+    <div class="card p-3 h-100">
+      <h6><i class="bi bi-send me-2 text-success"></i> Compose</h6>
+      <div class="d-flex gap-2 mb-2">
+        <a class="btn btn-sm {{ 'btn-main' if aud == 'all' else 'btn-outline-secondary' }}" href="{{ url_for('sms_page', aud='all') }}">All ({{ stats.all }})</a>
+        <a class="btn btn-sm {{ 'btn-main' if aud == 'khata' else 'btn-outline-secondary' }}" href="{{ url_for('sms_page', aud='khata') }}">Khata Due ({{ stats.khata }})</a>
+        <a class="btn btn-sm {{ 'btn-main' if aud == 'points' else 'btn-outline-secondary' }}" href="{{ url_for('sms_page', aud='points') }}">Points ({{ stats.points }})</a>
+      </div>
+      <form method="post" action="{{ url_for('sms_page') }}">
+        <input type="hidden" name="audience" value="{{ aud }}">
+        <input class="form-control mb-2" name="title" placeholder="Campaign title" required>
+        <textarea class="form-control mb-2" name="body" rows="3" placeholder="Message text (numbers CSV download hoga; SMS gateway/Android app se bhejen)"></textarea>
+        <button class="btn btn-main btn-sm w-100"><i class="bi bi-download me-1"></i> Save Log + Download Numbers (CSV)</button>
+      </form>
+      <p class="small text-secondary mt-2 mb-0">App khud SMS nahi bhejta &mdash; numbers ki CSV file download hoti hai jo aap kisi bhi SMS service me dal sakte hain. Log yahan save ho jata hai.</p>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="card p-3">
+      <h6><i class="bi bi-list-check me-2 text-primary"></i> Numbers ({{ aud }})</h6>
+      <div style="max-height:22vh;overflow:auto" class="mb-3">
+        {% for n in nums %}<span class="chip" style="padding:.25em .7em;font-size:.78rem;">{{ n }}</span>{% else %}<span class="text-secondary small">No phone numbers for this audience.</span>{% endfor %}
+      </div>
+      <h6><i class="bi bi-clock-history me-2 text-warning"></i> Sent Log</h6>
+      <table class="table table-sm table-hover mb-0">
+        <thead><tr><th>When</th><th>Title</th><th>Audience</th><th class="text-end">Numbers</th><th>By</th></tr></thead>
+        <tbody>
+        {% for l in log %}
+          <tr>
+            <td class="text-secondary">{{ l.ts[:16] }}</td>
+            <td><b>{{ l.title }}</b>{% if l.body %}<br><small class="text-secondary">{{ l.body[:60] }}</small>{% endif %}</td>
+            <td><span class="badge bg-secondary">{{ l.audience }}</span></td>
+            <td class="text-end fw-bold">{{ l.n_numbers }}</td>
+            <td class="text-secondary">{{ l.uname or '-' }}</td>
+          </tr>
+        {% else %}<tr><td colspan="5" class="text-secondary">No campaigns yet.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

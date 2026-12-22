@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="topbar">
+  <h4 class="m-0"><i class="bi bi-journal-bookmark-fill me-2 text-danger"></i> Customer Khata (Udhaar)</h4>
+  <span class="badge bg-danger fs-6">Total udhaar: Rs {{ '%.0f'|format(total_due) }}</span>
+</div>
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card p-3">
+      <form class="d-flex mb-3" method="get">
+        <input class="form-control me-2" name="q" value="{{ q }}" placeholder="Search name / mobile...">
+        <button class="btn btn-outline-danger"><i class="bi bi-search"></i></button>
+      </form>
+      <table class="table table-hover align-middle" style="color:#333;">
+        <thead><tr><th>#</th><th>Name</th><th>Mobile</th><th>Udhaar (due)</th><th>Points</th><th class="text-end">Actions</th></tr></thead>
+        <tbody>{% for c in rows %}
+          <tr>
+            <td class="text-secondary">{{ c.id }}</td>
+            <td class="fw-bold text-dark">{{ c.name }}</td>
+            <td>{{ c.phone or '-' }}</td>
+            <td class="fw-bold text-danger">Rs {{ '%.0f'|format(c.due) }}</td>
+            <td><span class="badge bg-secondary">{{ '%g'|format(c.pts) }}</span></td>
+            <td class="text-end">
+              <a class="btn btn-main btn-sm py-0 px-2" style="font-size:.75rem" href="{{ url_for('khata_cust', cid=c.id) }}"><i class="bi bi-journal-text me-1"></i>Open Khata</a>
+            </td>
+          </tr>
+        {% else %}<tr><td colspan="6" class="text-secondary text-center py-3">No pending khata — all customers clear.</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card p-3 mb-3">
+      <h6 class="m-0"><i class="bi bi-cash-coin me-2 text-success"></i>Today's khata collection</h6>
+      <h3 class="text-success fw-bold m-0 mt-2">Rs {{ '%.0f'|format(col_today) }}</h3>
+    </div>
+    <div class="card p-3 info small">
+      <b>How it works:</b> At the POS, the <b>CREDIT (KHATA)</b> method writes the bill into the customer's khata (udhaar). Open the khata and receive payment — the balance comes down automatically.
+    </div>
+  </div>
+</div>
+<style>.info{color:#555;}</style>
+{% endblock %}
