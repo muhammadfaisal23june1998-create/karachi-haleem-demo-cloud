@@ -24,10 +24,17 @@ if getattr(sys, "frozen", False):
     DB_BASE = os.path.dirname(sys.executable)
 else:
     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-    DB_BASE = os.environ.get("KH_DB_BASE") or BASE_DIR
+    # Serverless hosts (Vercel etc.) mount the project read-only; keep demo
+    # SQLite in a writable temp dir while templates/static stay in BASE_DIR.
+    _rw_test = os.path.join(BASE_DIR, ".kh_rw_probe")
+    try:
+        with open(_rw_test, "w") as _f:
+            _f.write("ok")
+        os.remove(_rw_test)
+        DB_BASE = BASE_DIR
+    except OSError:
+        DB_BASE = os.environ.get("KH_DB_BASE") or os.path.join(tempfile.gettempdir(), "kh_demo")
 
-# Serverless hosts (Vercel etc.) have a read-only project directory; keep the
-# demo SQLite copy in a writable temp dir while templates/static stay in BASE_DIR.
 if DB_BASE != BASE_DIR:
     os.makedirs(DB_BASE, exist_ok=True)
     _seed_db = os.path.join(BASE_DIR, "demo.db")
