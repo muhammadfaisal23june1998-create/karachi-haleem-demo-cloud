@@ -24,7 +24,17 @@ if getattr(sys, "frozen", False):
     DB_BASE = os.path.dirname(sys.executable)
 else:
     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-    DB_BASE = BASE_DIR
+    DB_BASE = os.environ.get("KH_DB_BASE") or BASE_DIR
+
+# Serverless hosts (Vercel etc.) have a read-only project directory; keep the
+# demo SQLite copy in a writable temp dir while templates/static stay in BASE_DIR.
+if DB_BASE != BASE_DIR:
+    os.makedirs(DB_BASE, exist_ok=True)
+    _seed_db = os.path.join(BASE_DIR, "demo.db")
+    _live_db = os.path.join(DB_BASE, "demo.db")
+    if os.path.isfile(_seed_db) and not os.path.isfile(_live_db):
+        import shutil
+        shutil.copyfile(_seed_db, _live_db)
 
 DB_FILE = os.path.join(DB_BASE, "rms.db")
 CREATE_NO_WINDOW = 0x08000000 if sys.platform == "win32" else 0
