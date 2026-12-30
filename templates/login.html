@@ -229,6 +229,17 @@ body{min-height:100vh;display:flex;flex-direction:column;align-items:center;just
     </div>
     <div class="ptitleline"></div>
 
+    {% if demo_on %}
+    <div style="margin:0 0 12px;background:rgba(245,230,66,.10);border:1.5px solid rgba(245,230,66,.5);border-radius:14px;padding:11px 16px;text-align:center">
+      <div style="color:#f5e642;font-weight:900;font-size:.92rem;letter-spacing:.6px">DEMO LOGIN &mdash; PIN: <span style="font-family:Consolas,monospace;font-size:1.05rem">1234</span> (Owner) &nbsp;|&nbsp; <span style="font-family:Consolas,monospace;font-size:1.05rem">1111</span> (Cashier)</div>
+      <div style="color:#cfe0f5;font-size:.76rem;margin-top:4px">Naam select karke keypad se PIN dalein, ya neeche button click karein:</div>
+      <div style="display:flex;gap:10px;justify-content:center;margin-top:8px;flex-wrap:wrap">
+        <button type="button" onclick="demoPin('1234')" style="cursor:pointer;border:0;border-radius:10px;padding:7px 14px;font-weight:900;font-size:.8rem;background:linear-gradient(135deg,#2dd4a8,#0fa87a);color:#052e1e">Owner se Login (1234)</button>
+        <button type="button" onclick="demoPin('1111')" style="cursor:pointer;border:1px solid rgba(38,194,129,.6);border-radius:10px;padding:7px 14px;font-weight:800;font-size:.8rem;background:rgba(38,194,129,.12);color:#7fffd4">Cashier se Login (1111)</button>
+      </div>
+    </div>
+    {% endif %}
+
     <div class="ulab">STAFF &mdash; SELECT YOUR NAME</div>
     <div class="tgrid" id="tgrid">
       {% for u in users %}
@@ -285,6 +296,7 @@ function paint(){ for(let i=0;i<4;i++){ const d=document.getElementById("d"+i);
   d.textContent = pin[i]||"_"; d.classList.toggle("f", !!pin[i]); } }
 function clearPin(){ pin=""; paint(); }
 function sub(){ if(pin.length<4) return; document.getElementById("inp").value = pin; document.getElementById("pinForm").submit(); }
+function demoPin(p){ pin=p; paint(); sub(); }
 function showPass(){ const f=document.getElementById("passForm"); f.classList.toggle("dn");
   if(!f.classList.contains("dn")) f.querySelector('[name=username]').focus(); }
 function pickUser(el, un, nm){
@@ -301,6 +313,7 @@ function tick(){ const n=new Date();
 }
 setInterval(tick,1000); tick();
 document.addEventListener('keydown',e=>{
+  if(e.target && (e.target.tagName==='INPUT' || e.target.tagName==='TEXTAREA')) return;
   if(e.key>='0'&&e.key<='9') pd(e.key);
   else if(e.key==='Backspace'){ pin=pin.slice(0,-1); paint(); }
 });

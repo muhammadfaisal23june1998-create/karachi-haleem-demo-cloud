@@ -207,6 +207,106 @@ def close_db(e=None):
         d.close()
 
 
+# Karachi Haleem complete flyer menu with proper categories (barcode, name, category, unit, buy_price, sell_price)
+DEMO_MENU = [
+    ('DH020', 'DEAL: Family Deal', 'Deal', 'deal', 0.0, 1200.0),
+    ('KH022', 'French / Masala Fries', 'Starters', 'serv', 160.0, 250.0),
+    ('KH023', 'Russian Salad', 'Starters', 'serv', 230.0, 350.0),
+    ('KH024', 'Chicken Fries', 'Starters', 'serv', 160.0, 250.0),
+    ('KH025', 'Crispy Chkn Wings', 'Starters', 'serv', 260.0, 400.0),
+    ('KH026', 'Chicken Nuggets', 'Starters', 'serv', 230.0, 350.0),
+    ('KH027', 'Peri Peri Bites', 'Starters', 'serv', 260.0, 400.0),
+    ('KH028', 'Chicken Cheese Balls', 'Starters', 'serv', 230.0, 350.0),
+    ('KH029', 'Fish & Chips', 'Starters', 'serv', 325.0, 500.0),
+    ('KH030', 'Chicken Haleem (Single 250gm)', 'Haleem', 'serv', 115.0, 180.0),
+    ('KH031', 'Chicken Haleem (Double 500gm)', 'Haleem', 'serv', 235.0, 360.0),
+    ('KH032', 'Chicken Haleem (Full 1kg)', 'Haleem', 'serv', 470.0, 720.0),
+    ('KH033', 'Chicken Haleem (Family 2.5kg)', 'Haleem', 'serv', 1170.0, 1800.0),
+    ('KH034', 'Beef Haleem (Single 250gm)', 'Haleem', 'serv', 115.0, 180.0),
+    ('KH035', 'Beef Haleem (Double 500gm)', 'Haleem', 'serv', 235.0, 360.0),
+    ('KH036', 'Beef Haleem (Full 1kg)', 'Haleem', 'serv', 470.0, 720.0),
+    ('KH037', 'Beef Haleem (Family 2.5kg)', 'Haleem', 'serv', 1170.0, 1800.0),
+    ('KH038', 'Chicken Biryani (Single)', 'Rice Items', 'serv', 180.0, 280.0),
+    ('KH039', 'Chicken Biryani (Double)', 'Rice Items', 'serv', 310.0, 480.0),
+    ('KH040', 'Chicken Biryani (Family 10 Serv)', 'Rice Items', 'serv', 935.0, 1440.0),
+    ('KH041', 'Beef Biryani (Single)', 'Rice Items', 'serv', 235.0, 360.0),
+    ('KH042', 'Beef Biryani (Double)', 'Rice Items', 'serv', 365.0, 560.0),
+    ('KH043', 'Beef Biryani (Family 10 Serv)', 'Rice Items', 'serv', 935.0, 1440.0),
+    ('KH044', 'Saadi Biryani (Single)', 'Rice Items', 'serv', 145.0, 220.0),
+    ('KH045', 'Chicken Pulao (Single)', 'Rice Items', 'serv', 180.0, 280.0),
+    ('KH046', 'Chicken Pulao (Double)', 'Rice Items', 'serv', 310.0, 480.0),
+    ('KH047', 'Chicken Pulao (Family)', 'Rice Items', 'serv', 730.0, 1120.0),
+    ('KH048', 'Daal Chawal', 'Rice Items', 'serv', 160.0, 250.0),
+    ('KH049', 'Plain Rice', 'Rice Items', 'serv', 115.0, 180.0),
+    ('KH050', 'Chicken Karahi (Half)', 'Live Karahi', 'serv', 650.0, 1000.0),
+    ('KH051', 'Chicken Karahi (Full)', 'Live Karahi', 'serv', 1300.0, 2000.0),
+    ('KH052', 'Mutton Karahi (Half)', 'Live Karahi', 'serv', 1105.0, 1700.0),
+    ('KH053', 'Mutton Karahi (Full)', 'Live Karahi', 'serv', 2210.0, 3400.0),
+    ('KH054', 'Makni Handi (Chkn Half)', 'Live Karahi', 'serv', 780.0, 1200.0),
+    ('KH055', 'Makni Handi (Chkn Full)', 'Live Karahi', 'serv', 1560.0, 2400.0),
+    ('KH056', 'Makni Handi Red White (Half)', 'Live Karahi', 'serv', 1235.0, 1900.0),
+    ('KH057', 'Makni Handi Red White (Full)', 'Live Karahi', 'serv', 2470.0, 3800.0),
+    ('KH058', 'Chicken Chargha (Sgl Leg)', 'Chargha', 'serv', 290.0, 450.0),
+    ('KH059', 'Chicken Chargha (Sgl Chest)', 'Chargha', 'serv', 360.0, 550.0),
+    ('KH060', 'Chicken Chargha (Double)', 'Chargha', 'serv', 650.0, 1000.0),
+    ('KH061', 'Chicken Chargha (Full)', 'Chargha', 'serv', 1300.0, 2000.0),
+    ('KH062', 'Chargha Rice (Extra)', 'Chargha', 'serv', 130.0, 200.0),
+    ('KH063', 'Chargha Chatni (Extra)', 'Chargha', 'serv', 40.0, 60.0),
+    ('KH064', 'Beef Nihari (Single)', 'Gravy Items', 'serv', 245.0, 380.0),
+    ('KH065', 'Beef Nihari (Double)', 'Gravy Items', 'serv', 495.0, 760.0),
+    ('KH066', 'Beef Nihari (Full)', 'Gravy Items', 'serv', 975.0, 1500.0),
+    ('KH067', 'Chicken Qorma (Single)', 'Gravy Items', 'serv', 245.0, 380.0),
+    ('KH068', 'Chicken Qorma (Double)', 'Gravy Items', 'serv', 495.0, 760.0),
+    ('KH069', 'Chicken Qorma (Full)', 'Gravy Items', 'serv', 975.0, 1500.0),
+    ('KH070', 'Chicken Karahi Platter (Sgl)', 'Gravy Items', 'serv', 245.0, 380.0),
+    ('KH071', 'Chicken Karahi Platter (Dbl)', 'Gravy Items', 'serv', 495.0, 760.0),
+    ('KH072', 'Chicken Karahi Platter (Full)', 'Gravy Items', 'serv', 975.0, 1500.0),
+    ('KH073', 'Chicken Bonless Handi (Sgl)', 'Gravy Items', 'serv', 375.0, 580.0),
+    ('KH074', 'Chicken Bonless Handi (Dbl)', 'Gravy Items', 'serv', 755.0, 1160.0),
+    ('KH075', 'Chicken Bonless Handi (Full)', 'Gravy Items', 'serv', 1300.0, 2000.0),
+    ('KH076', 'Moong Ki Daal', 'Gravy Items', 'serv', 115.0, 180.0),
+    ('KH077', 'Daal Mash', 'Gravy Items', 'serv', 115.0, 180.0),
+    ('KH078', 'Fried Chicken (Qtr Leg)', 'Fastfood', 'serv', 290.0, 450.0),
+    ('KH079', 'Fried Chicken (Qtr Chest)', 'Fastfood', 'serv', 325.0, 500.0),
+    ('KH080', 'Fried Chicken (Half)', 'Fastfood', 'serv', 620.0, 950.0),
+    ('KH081', 'Fried Chicken (Full)', 'Fastfood', 'serv', 1235.0, 1900.0),
+    ('KH082', 'Chicken Broast (Qtr Leg)', 'Fastfood', 'serv', 290.0, 450.0),
+    ('KH083', 'Chicken Broast (Qtr Chest)', 'Fastfood', 'serv', 325.0, 500.0),
+    ('KH084', 'Chicken Broast (Half)', 'Fastfood', 'serv', 585.0, 900.0),
+    ('KH085', 'Chicken Broast (Full)', 'Fastfood', 'serv', 1170.0, 1800.0),
+    ('KH086', 'Chicken Masala Broast (Qtr Leg)', 'Fastfood', 'serv', 290.0, 450.0),
+    ('KH087', 'Chicken Masala Broast (Qtr Chest)', 'Fastfood', 'serv', 325.0, 500.0),
+    ('KH088', 'Chicken Masala Broast (Half)', 'Fastfood', 'serv', 585.0, 900.0),
+    ('KH089', 'Chicken Masala Broast (Full)', 'Fastfood', 'serv', 1170.0, 1800.0),
+    ('KH090', 'Chicken Burger', 'Burgers', 'serv', 260.0, 400.0),
+    ('KH091', 'Beef Burger', 'Burgers', 'serv', 260.0, 400.0),
+    ('KH092', 'Crispy Zinger Burger', 'Burgers', 'serv', 290.0, 450.0),
+    ('KH093', 'Chicken Sandwich', 'Sandwiches', 'serv', 245.0, 380.0),
+    ('KH094', 'Club Sandwich', 'Sandwiches', 'serv', 310.0, 480.0),
+    ('KH095', 'Crispy Chkn Sandwich', 'Sandwiches', 'serv', 290.0, 450.0),
+    ('KH096', 'Dinner Roll', 'Extras', 'serv', 40.0, 60.0),
+    ('KH097', 'Extra Broast Sauce', 'Extras', 'serv', 40.0, 60.0),
+    ('KH098', 'Extra Cheese', 'Extras', 'serv', 40.0, 60.0),
+    ('KH099', 'Coleslaw', 'Extras', 'serv', 40.0, 60.0),
+    ('KH100', 'Beef Shami Kabab', 'Others', 'serv', 65.0, 100.0),
+    ('KH101', 'Raitha', 'Others', 'serv', 60.0, 90.0),
+    ('KH102', 'Achar', 'Others', 'serv', 30.0, 50.0),
+    ('KH103', 'Salad', 'Others', 'serv', 60.0, 90.0),
+    ('KH104', 'Garmaishi Chapati', 'Tandoor', 'serv', 15.0, 25.0),
+    ('KH105', 'Naan', 'Tandoor', 'serv', 20.0, 30.0),
+    ('KH106', 'Kulcha', 'Tandoor', 'serv', 25.0, 40.0),
+    ('KH107', 'Milky Naan', 'Tandoor', 'serv', 25.0, 40.0),
+    ('KH108', 'Roghni Kulcha', 'Tandoor', 'serv', 40.0, 60.0),
+    ('KH109', 'Garlic Naan', 'Tandoor', 'serv', 40.0, 60.0),
+    ('KH110', 'Sheer Maal', 'Tandoor', 'serv', 60.0, 90.0),
+    ('KH111', 'Taftan', 'Tandoor', 'serv', 60.0, 90.0),
+    ('KH112', 'Kheer', 'Desserts', 'serv', 65.0, 100.0),
+    ('KH113', 'Lab-e-Shireen', 'Desserts', 'serv', 155.0, 240.0),
+    ('KH114', 'Ice Cream (1 Scoop)', 'Desserts', 'serv', 105.0, 160.0),
+    ('KH115', 'Zarda (Single)', 'Desserts', 'serv', 90.0, 140.0),
+    ('KH116', 'Zarda (Full)', 'Desserts', 'serv', 365.0, 560.0),
+]
+
 def init_db(path=None):
     c = sqlite3.connect(path or DB_FILE)
     c.executescript("""
@@ -500,21 +600,11 @@ def init_db(path=None):
         c.execute("INSERT INTO users(username,password,name,role,pin) VALUES(?,?,?,?,?)",
                   ("cashier", generate_password_hash("cash123"), "Cashier", "cashier", "1111"))
         c.execute("INSERT INTO settings(key,val) VALUES('shop_name','Karachi Haleem')")
-        # Karachi Haleem ka menu (flyer/TIN PACKS LARGE 850gm)
-        menu = [
-            ("Beef Haleem", 350), ("Chicken Haleem", 350), ("Chicken Biryani", 350),
-            ("Chicken Nihari", 400), ("Shami Kabab", 400), ("Chicken Qorma", 400),
-            ("Chicken Karahi", 400), ("Beef Qorma", 400), ("Beef Nihari", 400),
-            ("Ch. Achar Gosht", 400), ("Mutton Paya", 450), ("Beef Paya", 400),
-            ("Beef Kofta", 400), ("Aloo Qeema", 400), ("Murgh Cholay", 400),
-            ("Mutton Karahi", 590), ("Mutton Qorma", 590), ("Mix Vegetable", 300),
-            ("Dal Mash Fry", 300),
-        ]
-        for i, (name, sell) in enumerate(menu, 1):
-            buy = round(sell * 0.7 / 5) * 5
+        # Karachi Haleem ka complete categorized flyer menu (sirf demo products, koi real data nahi)
+        for bc, name, cat, unit, buy, sell in DEMO_MENU:
             c.execute("INSERT INTO products(barcode,name,category,unit,buy_price,sell_price,stock,low_stock) "
                       "VALUES(?,?,?,?,?,?,?,?)",
-                      ("KH%03d" % i, name, "Tin Pack L (850gm)", "pack", buy, sell, 999, 10))
+                      (bc, name, cat, unit, buy, sell, 999, 10))
     c.commit()
     c.close()
 
@@ -635,8 +725,16 @@ def login():
 
 @app.route("/logout")
 def logout():
+    # Demo session me logout sirf user se karta hai — timer chalta rehta hai, wapas login screen
+    if session.get("demo"):
+        for k in ("uid", "uname", "role", "perms_pages", "perms_acts", "cid"):
+            session.pop(k, None)
+        if demo_left_sec() <= 0:
+            session.clear()
+            return redirect(url_for("packages"))
+        return redirect(url_for("login"))
     session.clear()
-    return redirect(url_for("login"))
+    return redirect(url_for("demo"))
 
 
 # ---------------- demo (10-minute free trial SHARE LINK) ----------------
@@ -647,34 +745,26 @@ def demo():
     if session.get("demo"):
         left = demo_left_sec()
         if left > 0:
-            return render_template("demo.html", started=True, left=left)
+            return render_template("demo.html", started=True, left=left,
+                                   logged_in="uid" in session)
         session.clear()
     return render_template("demo.html", started=False)
 
 
 @app.route("/demo/start", methods=["GET", "POST"])
 def demo_start():
-    """Start demo: separate demo.db (no real data), open shift, admin-like guest login."""
+    """Start Demo button -> fresh clean demo.db (categorized menu), open shift,
+    phir LOGIN screen par bhejein. Software khud-ba-khud start NAHI hota."""
     mins = DEMO_LIMIT_MIN
     if request.args.get("fast") == "1":          # owner testing: 1 minute
         mins = FAST_MIN
     elif request.args.get("min", "").isdigit():  # owner testing: custom minutes
         mins = max(1, min(600, int(request.args.get("min"))))
-    if not os.path.isfile(demo_db_file()):
-        create_demo_db()
+    create_demo_db()
     ensure_demo_shift()
-    u = sqlite3.connect(demo_db_file()).execute(
-        "SELECT id, role FROM users WHERE active=1 ORDER BY id LIMIT 1").fetchone()
-    if not u:
-        create_demo_db()
-        ensure_demo_shift()
-        u = sqlite3.connect(demo_db_file()).execute(
-            "SELECT id, role FROM users WHERE active=1 ORDER BY id LIMIT 1").fetchone()
     session.clear()
-    session.update(demo=True, demo_min=mins, demo_start=datetime.now().timestamp(),
-                   uid=u[0], uname="DEMO Mehman", role=u[1] or "admin",
-                   perms_pages="", perms_acts="")
-    return redirect(url_for("pos"))
+    session.update(demo=True, demo_min=mins, demo_start=datetime.now().timestamp())
+    return redirect(url_for("login"))
 
 
 @app.route("/demo_status")
