@@ -2,7 +2,7 @@
 <html lang="ur" data-bs-theme="light" data-theme="{{ ui_theme }}">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{{ shop }} - RMS</title>
 <link href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}" rel="stylesheet">
 <link href="{{ url_for('static', filename='vendor/bootstrap-icons.css') }}" rel="stylesheet">
@@ -18,7 +18,7 @@ body:before{content:"";position:fixed;top:0;left:0;right:0;height:6px;z-index:20
 ::-webkit-scrollbar{width:10px;height:10px;}
 ::-webkit-scrollbar-thumb{background:#c4d2e2;border-radius:8px;border:2px solid #eef2f7;}
 ::-webkit-scrollbar-thumb:hover{background:#9fb3cc;}
-.sidebar{position:fixed;right:auto;left:0;top:0;bottom:0;width:242px;
+.sidebar{position:fixed;right:auto;left:0;top:0;bottom:0;width:var(--side-w,242px);
  background:linear-gradient(180deg,var(--nx-side1) 0%,var(--nx-side2) 92%);
  border-right:1px solid var(--nx-sideborder);display:flex;flex-direction:column;z-index:10;
  overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;}
@@ -50,9 +50,9 @@ body:before{content:"";position:fixed;top:0;left:0;right:0;height:6px;z-index:20
 .sidebar a.on::after{content:"";position:absolute;right:10px;top:50%;transform:translateY(-50%);
  width:7px;height:7px;border-radius:50%;background:#34d399;box-shadow:0 0 8px #34d399;}
 .sidebar .foot{margin-top:auto;padding:15px 20px;border-top:1px solid var(--nx-sideborder);font-size:.82rem;color:#8fb0dd;}
-.main{margin-left:242px;padding:24px 30px 54px;}
+.main{margin-left:var(--side-w,242px);padding:24px 30px 54px;}
 /* sidebar hide toggle: main screen poori khul jaye */
-.sidebtn{position:fixed;top:20px;left:256px;z-index:40;width:34px;height:34px;border-radius:10px;
+.sidebtn{position:fixed;top:20px;left:calc(var(--side-w,242px) + 14px);z-index:40;width:34px;height:34px;border-radius:10px;
  border:1px solid rgba(13,34,68,.28);background:#fff;color:#0d2244;cursor:pointer;
  box-shadow:0 4px 14px rgba(13,34,68,.22);display:flex;align-items:center;justify-content:center;
  transition:left .2s ease;font-size:1.05rem;line-height:1;}
@@ -192,8 +192,25 @@ details summary:hover{text-decoration:underline;}
 .progress{border-radius:6px;}
 .progress-bar{background:#41618c;border-radius:6px;}
 .pagebg{position:fixed;inset:0;z-index:-1;pointer-events:none;}
+body.compact-fit{--side-w:222px;}
+body.tight-fit{--side-w:200px;}
+body.compact-fit .main{padding:16px 20px 40px;}
+body.tight-fit .main{padding:12px 16px 36px;}
+body.tight-fit .sidebar a{margin:1px 8px;padding:7px 10px;}
+body.tight-fit .sidebar .seg{padding:9px 14px 3px;}
+body.compact-fit .topbar,body.tight-fit .topbar{margin-bottom:12px;}
+body.fit-root .sidebtn{top:58px;}
+body.icon-rail{--side-w:68px;}
+body.icon-rail .sidebar{width:68px;}
+body.icon-rail .sidebar .brand span,body.icon-rail .sidebar a span,body.icon-rail .sidebar .foot,body.icon-rail .sidebar .seg{display:none;}
+body.icon-rail .sidebar .brand{padding:12px 6px;justify-content:center;}
+body.icon-rail .sidebar a{justify-content:center;padding:10px 0;margin:4px 7px;}
+body.icon-rail .sidebar a i{width:28px;height:28px;font-size:.95rem;}
+body.icon-rail .sidebtn{left:80px;}
+body.icon-rail.sidehide .sidebtn{left:14px;}
 @media(max-width:768px){.sidebar{width:64px;}.sidebar .brand span,.sidebar a span,.sidebar .foot,.sidebar .seg{display:none;}
- .main{margin-left:64px;padding:14px;} .sidebar a{justify-content:center;padding:11px 0;margin:4px 8px;} .sidebar a i{width:26px;height:26px;font-size:.95rem;} h4{font-size:1.05rem;}}
+ .main{margin-left:64px;padding:12px 10px 36px;} .sidebar a{justify-content:center;padding:11px 0;margin:4px 8px;} .sidebar a i{width:26px;height:26px;font-size:.95rem;} h4{font-size:1.05rem;}
+ .sidebtn{left:74px;} .sidehide .sidebtn{left:14px;}}
 @media print{.sidebar,.topbar,.noprint{display:none !important;}.main{margin:0;}}
 /* ---- NEXORA theme engine: per-restaurant themes ---- */
 :root{--nx-accent:#f5e642;--nx-accent2:#c9a53c;--nx-side1:#071730;--nx-side2:#0d2244;--nx-sidebg:#04101f;
@@ -299,7 +316,7 @@ label.form-label,.form-label{color:#12325c;}
 </style>
 {% block head %}{% endblock %}
 </head>
-<body>
+<body class="fit-root" data-auto-fs="1">
 <button class="sidebtn" id="sidebtn" title="Menu hide / show"><i class="bi bi-list"></i></button>
 <div class="sidebar">
   <div class="brand"><img src="{{ url_for('company_logo_file') if has_logo else url_for('static', filename='logo_small.png') }}" style="height:30px;margin-left:6px;border-radius:6px;" alt=""> <span style="margin-left:8px">{{ company_name or shop }}</span></div>
@@ -378,12 +395,15 @@ label.form-label,.form-label{color:#12325c;}
   <span class="d-badge">DEMO MODE</span>
   <span>Try the full software free &mdash; time left:</span>
   <span id="demoLeftLabel" class="d-left">--:--</span>
+  <button type="button" data-fs-toggle style="margin-left:8px;background:rgba(255,255,255,.14);border:1px solid rgba(245,230,66,.65);color:#fff;border-radius:9px;padding:3px 12px;font-size:.76rem;font-weight:800;cursor:pointer;white-space:nowrap">&#x26F6; Full Screen</button>
 </div>
 <style>
-#demoTopbar{position:sticky;top:0;z-index:1050;display:flex;gap:12px;align-items:center;
+#demoTopbar{position:sticky;top:0;z-index:1050;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;
  justify-content:center;background:linear-gradient(90deg,#7b1210,#a3231f);color:#fff;
- padding:8px 14px;border-radius:12px;margin-bottom:14px;font-weight:700;
- box-shadow:0 4px 14px rgba(123,18,16,.35);font-size:.9rem;}
+ padding:7px 14px;border-radius:12px;margin-bottom:12px;font-weight:700;
+ box-shadow:0 4px 14px rgba(123,18,16,.35);font-size:.86rem;}
+@media(max-width:768px){ #demoTopbar{font-size:.76rem;padding:6px 8px;gap:6px 8px;border-radius:10px}
+ .d-badge{font-size:.64rem;padding:2px 8px;letter-spacing:1px}.d-left{font-size:.88rem;padding:2px 8px}}
 .d-badge{background:#f5e642;color:#7b1210;padding:3px 12px;border-radius:20px;font-size:.75rem;
  letter-spacing:2px;font-weight:900;}
 .d-left{font-family:Consolas,monospace;font-size:1.05rem;color:#ffe08a;
@@ -479,6 +499,7 @@ try {
   };
 } catch (e) {}
 </script>
+<script src="{{ url_for('static', filename='fit_screen.js') }}"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

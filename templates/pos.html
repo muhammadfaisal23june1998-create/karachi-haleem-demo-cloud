@@ -54,6 +54,54 @@ background:#fff;color:#0d2244;border:2px solid #dfe6f0;box-shadow:0 3px 10px rgb
  padding:.55rem .9rem;border-radius:12px;font-size:.95rem;box-shadow:0 4px 12px rgba(198,40,40,.4);}
 .qk-chip{background:linear-gradient(90deg,#12325c,#0d2244);color:#f5e642;border-color:#12325c;font-weight:700;}
 .qk-chip:hover{background:#e53935;color:#fff;}
+/* Discount controls: never push cart/page wider on small screens */
+.discbox{flex-wrap:wrap;gap:6px !important;}
+.discbox .dlbl{font-size:.92rem;}
+.discwrap{flex:1 1 150px;min-width:0;flex-wrap:wrap;justify-content:flex-end;gap:5px !important;}
+.discwrap #discMode{width:72px !important;min-width:0 !important;flex:0 1 72px;height:38px !important;font-size:.85rem !important;padding:2px 20px 2px 6px !important;}
+.discwrap #disc{width:80px !important;min-width:48px !important;flex:1 1 52px;height:38px !important;font-size:.9rem !important;padding:2px 6px !important;}
+.discwrap .capnote{white-space:nowrap;font-size:.72rem;line-height:1.1;max-width:none !important;}
+#posCart{min-width:0;}
+#posCart > .card{min-width:0;}
+#cartT{table-layout:auto;}
+#cartT thead th{padding:.35rem .2rem;font-size:.76rem;white-space:nowrap;}
+#cartT thead th:nth-child(2){width:84px !important;}
+#cartT td .input-group{flex-wrap:nowrap !important;max-width:none !important;}
+#cartT td .input-group > button{padding:.22rem .35rem !important;font-size:.85rem;line-height:1.2;}
+#cartT td .input-group > span{max-width:40px !important;min-width:24px;padding:.22rem 0 !important;font-size:.86rem !important;}
+.mrow{flex-wrap:wrap;gap:6px !important;}
+.mrow label{flex:1 1 28%;min-width:0;justify-content:center;padding:.45rem .2rem !important;font-weight:800;border-radius:10px;font-size:.78rem !important;white-space:normal;}
+.paybar{flex-wrap:wrap;gap:6px !important;}
+.paybar .btn{flex:1 1 30%;min-width:0;font-size:.85rem !important;padding:.6rem .25rem !important;white-space:normal;}
+.krow{flex-wrap:wrap;gap:6px !important;}
+.krow .kotbtn{min-width:0;white-space:normal;font-size:.9rem !important;padding:.6rem .3rem !important;}
+#splitBox .form-control{max-width:100% !important;width:105px !important;}
+
+/* Auto screen-fit: chhote laptop/tablet par items aur bill side-by-side rehte hain */
+@media (min-width:769px) and (max-width:1199.98px){
+  #posRow{flex-wrap:nowrap;margin-left:-8px;margin-right:-8px;}
+  #posProducts{width:62% !important;flex:0 0 62% !important;max-width:62% !important;padding-left:8px !important;padding-right:8px !important;}
+  #posCart{width:38% !important;flex:0 0 38% !important;max-width:38% !important;padding-left:8px !important;padding-right:8px !important;}
+}
+@media (max-width:1199.98px){
+  .otype{padding:10px 8px;font-size:.9rem;}
+  .chip{padding:9px 16px;font-size:.9rem;}
+  .prod img{width:58px !important;height:58px !important;}
+  #posCart > .card.p-3{padding:.8rem !important;}
+  #cartT tbody td{padding:.3rem .18rem;font-size:.8rem;}
+  #cartT thead th{font-size:.68rem;padding:.28rem .14rem;}
+  #cartT thead th:nth-child(2){width:72px !important;}
+  #cartT td .input-group > button{flex:0 0 22px;padding:2px 0 !important;font-size:.76rem;}
+  #cartT td .input-group > span{flex:0 0 25px;max-width:25px !important;font-size:.76rem !important;}
+  .mrow label{font-size:.7rem !important;flex:1 1 28%;}
+  .paybar .btn{font-size:.78rem !important;padding:.55rem .2rem !important;}
+}
+@media (max-width:768px){
+  #grid{max-height:none !important;}
+  #posRow{flex-wrap:wrap;}
+  #posProducts,#posCart{width:100% !important;flex:0 0 100% !important;max-width:100% !important;}
+  .chip{padding:8px 12px;font-size:.82rem;}
+}
 /* ------- printed slips: only the slip prints ------- */
 @media print{
   body:before{display:none;}
@@ -113,12 +161,14 @@ background:#fff;color:#0d2244;border:2px solid #dfe6f0;box-shadow:0 3px 10px rgb
 </div>
 {% if ask_counter %}
 <script>
-new bootstrap.Modal(document.getElementById('ctrModal')).show();
+window.addEventListener('DOMContentLoaded', function () {
+  if (window.bootstrap) new bootstrap.Modal(document.getElementById('ctrModal')).show();
+});
 </script>
 {% endif %}
-<div class="row g-3">
+<div class="row g-3" id="posRow">
   <!-- products -->
-  <div class="col-lg-8">
+  <div class="col-lg-8" id="posProducts">
     <div class="card p-3">
       <div class="input-group mb-2">
         <span class="input-group-text"><i class="bi bi-upc-scan"></i></span>
@@ -155,23 +205,25 @@ new bootstrap.Modal(document.getElementById('ctrModal')).show();
     </div>
   </div>
   <!-- cart -->
-  <div class="col-lg-4">
+  <div class="col-lg-4" id="posCart">
     <div class="card p-3">
       <h6><i class="bi bi-bag-check me-2 text-success"></i> Order</h6>
+      <div class="table-responsive">
       <table class="table table-sm mb-2" id="cartT">
         <thead><tr><th>Item</th><th style="width:96px">Qty</th><th>Rate</th><th>Disc</th><th>Total</th><th></th></tr></thead>
         <tbody></tbody>
       </table>
+      </div>
       <div class="d-flex justify-content-between my-2 form-shade"><span class="fs-5 text-secondary fw-bold">TOTAL:</span><h4 class="m-0" id="tt">Rs 0</h4></div>
-      <div class="d-flex justify-content-between my-2 align-items-center form-shade">
-        <span class="fw-bold text-secondary" style="font-size:1.05rem">Discount:</span>
-        <div class="d-flex gap-1 align-items-center">
+      <div class="d-flex justify-content-between my-2 align-items-center form-shade discbox">
+        <span class="fw-bold text-secondary dlbl" style="font-size:1.05rem">Discount:</span>
+        <div class="d-flex gap-1 align-items-center discwrap">
           <select class="form-select" style="width:92px;height:46px;font-weight:700" id="discMode">
             <option value="percent" {% if disc_open_type=='percent' %}selected{% endif %}>%</option>
             <option value="amount" {% if disc_open_type=='amount' %}selected{% endif %}>Rs</option>
           </select>
           <input class="form-control text-end" style="width:120px;height:46px;font-weight:700" id="disc" type="number" min="0" step="0.01" value="{{ disc_default }}" placeholder="0">
-          <span class="text-secondary small" style="max-width:80px;line-height:1.1">Cap: {{ disc_open_cap or 'off' }}%</span>
+          <span class="text-secondary small capnote" style="max-width:80px;line-height:1.1">Cap: {{ disc_open_cap or 'off' }}%</span>
         </div>
       </div>
       {% if drules %}
@@ -206,7 +258,7 @@ new bootstrap.Modal(document.getElementById('ctrModal')).show();
           <div><span class="badge bg-secondary" id="sSum">Parts: Rs 0</span></div>
         </div>
       </div>
-      <div class="d-flex gap-2 mb-3">
+      <div class="d-flex gap-2 mb-3 krow">
         <button class="btn btn-danger btn-lg" onclick="clearCart()"><i class="bi bi-trash"></i></button>
         <button class="btn kotbtn flex-fill py-3 fs-5" onclick="holdOrder()"><i class="bi bi-printer me-1"></i> KOT / Hold (Kitchen)</button>
       </div>

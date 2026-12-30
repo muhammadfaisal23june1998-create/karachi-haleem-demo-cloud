@@ -2,10 +2,11 @@
 <html lang="ur">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Free Demo - Karachi Haleem POS</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
+[data-fit-box]{animation:none !important}
 body{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;
  font-family:'Segoe UI',Roboto,sans-serif;color:#eaf2ff;overflow-x:hidden;
  background:linear-gradient(160deg,#0a1e3d 0%,#0b2242 45%,#061627 100%);}
@@ -21,7 +22,7 @@ body{min-height:100vh;display:flex;flex-direction:column;align-items:center;just
 .orb{position:fixed;border-radius:50%;filter:blur(60px);opacity:.35;z-index:0;pointer-events:none}
 .o1{width:340px;height:340px;background:#e53935;top:-90px;left:-90px}
 .o2{width:300px;height:300px;background:#26c281;bottom:-80px;right:-60px}
-.console{position:relative;z-index:2;width:min(760px,94vw);
+.console{position:relative;z-index:2;width:min(760px,94vw);margin:auto;
  background:linear-gradient(165deg,#102a52 0%,#0b2242 50%,#081a35 100%);
  border-radius:26px;padding:44px 40px;text-align:center;
  box-shadow:0 35px 90px rgba(2,10,22,.7),0 0 0 1px rgba(29,64,113,.8),0 0 60px rgba(229,57,53,.12);
@@ -61,11 +62,38 @@ body{min-height:100vh;display:flex;flex-direction:column;align-items:center;just
 .sidenote{margin-top:14px;font-size:.78rem;color:#7fa4d6}
 .fg{display:block;margin-top:26px;font-size:.7rem;color:#7fa4d6;letter-spacing:2px;font-weight:700}
 .fg b{color:#26c281}
+.gobtn{max-width:100%;box-sizing:border-box}
+@media(max-height:820px) and (min-width:641px){
+ .hero{height:190px}
+ .console{padding:32px 34px}
+ .hero{margin:-32px -34px 0}
+ .console > .bname{margin-top:38px !important}
+ .timer{margin:18px auto 6px}
+ .feats{margin:14px auto 4px;gap:6px}
+ .feats div{padding:7px 12px;font-size:.86rem}
+ .gobtn{margin-top:18px;padding:13px 32px;font-size:1.05rem}
+ .fg{margin-top:18px}
+}
+@media(max-width:640px){
+ .console{padding:28px 18px;border-radius:20px}
+ .hero{height:150px;margin:-28px -18px 0;border-radius:20px 20px 0 0}
+ .hlogo{width:80px;bottom:-22px;padding:4px}
+ .hchip{font-size:.58rem;padding:4px 9px;top:10px;left:10px;letter-spacing:1.5px}
+ .console > .bname{margin-top:32px !important;font-size:1.3rem !important}
+ .tag{font-size:.66rem;letter-spacing:1.5px}
+ .timer{margin:18px auto 6px}
+ .tchip{font-size:2.1rem;padding:8px 22px}
+ .feats{margin:14px auto 4px;gap:6px}
+ .feats div{padding:7px 10px;font-size:.82rem}
+ .gobtn{margin-top:18px;font-size:.9rem;padding:14px 18px;letter-spacing:.3px}
+ .sidenote{font-size:.72rem}
+ .fg{margin-top:16px;font-size:.62rem}
+}
 </style>
 </head>
 <body>
 <div class="gridbg"></div><div class="orb o1"></div><div class="orb o2"></div>
-<div class="console">
+<div class="console" data-fit-box data-fit-top="14" data-fit-bottom="14">
   <div class="hero">
     <img class="bg" src="{{ url_for('static', filename='kh_banner.jpg') }}" alt="Karachi Haleem restaurant">
     <span class="hchip">&#9733; KARACHI HALEEM &mdash; SINCE 1985</span>
@@ -92,7 +120,7 @@ body{min-height:100vh;display:flex;flex-direction:column;align-items:center;just
       <div><i>&#10003;</i> Reports, Accounts aur CRM</div>
       <div><i>&#10003;</i> Your data is separate &mdash; never mixed with the shop's real data</div>
     </div>
-    <a class="gobtn" href="{{ url_for('demo_start') }}">&#9889; START YOUR 5-MINUTE FREE DEMO</a>
+    <a class="gobtn" href="{{ url_for('demo_start') }}" data-fs-enter>&#9889; START YOUR 5-MINUTE FREE DEMO</a>
     <div class="sidenote">Click Start Demo &rarr; Login screen par PIN de kar login karein &rarr; software khul jayega</div>
     <div class="sidenote">When time ends, the paid packages form will appear on your screen</div>
     <div class="sidenote" style="opacity:.7">Button kaam na kare to yeh link kholein: <a href="{{ url_for('demo_start') }}" style="color:#f5e642">demo start</a></div>
@@ -111,5 +139,6 @@ function t(){ var L = Math.floor(demoEnd - Date.now()/1000);
 setInterval(t,1000);t();
 </script>
 {% endif %}
+<script src="{{ url_for('static', filename='fit_screen.js') }}"></script>
 </body>
 </html>
